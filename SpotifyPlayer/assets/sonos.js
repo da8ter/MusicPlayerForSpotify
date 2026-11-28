@@ -8,7 +8,10 @@
   'use strict';
   window.AMPSonos = function (ctx) {
     const base = ctx.cfg.sonos && typeof ctx.cfg.sonos === 'object' ? ctx.cfg.sonos : {};
-    const rooms = Array.isArray(base.rooms) ? base.rooms.filter(r => r && typeof r.id === 'string' && typeof r.name === 'string') : [];
+    // Gruppen (id = führender Raum) samt ihrer Räume (members); nach dem Gruppieren schickt das Modul sie neu
+    const valid = list => Array.isArray(list) ? list.filter(r => r && typeof r.id === 'string' && typeof r.name === 'string')
+      .map(r => ({ id: r.id, name: r.name, members: valid(r.members).map(m => ({ id: m.id, name: m.name })) })) : [];
+    let rooms = valid(base.rooms);
     const PLAYBACK = { play: 2, pause: 3, next: 4, previous: 0 };
     const ID = /^[A-Za-z0-9]{22}$/;
     let st = null;    // Zustand des Ziel-Raums (letzte Nachricht des Moduls), null = kein Sonos-Ziel
@@ -39,6 +42,7 @@
         return false;
       }
       st = msg && msg.active && msg.room && typeof msg.room.id === 'string' ? msg : null;
+      if (st && Array.isArray(st.rooms)) rooms = valid(st.rooms);
       stAt = Date.now();
       const id = st && ID.test(String(st.trackId)) ? st.trackId : '';
       if (!id || id === metaFor) return true;
@@ -148,6 +152,11 @@
       ctx.action('PlayDefault', JSON.stringify(data));
     }
 
-    return { take, live, perform, release, queue, toDefault, rooms: () => rooms };
+    /** Raum zur Gruppe des Ziels holen (join) oder aus ihr lösen; den neuen Stand meldet das Modul. */
+    function group(id, join) {
+      if (st && typeof id === 'string') send({ c: 'group', room: id, join: !!join });
+    }
+
+    return { take, live, perform, release, queue, toDefault, group, rooms: () => rooms };
   };
 })();

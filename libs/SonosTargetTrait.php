@@ -16,6 +16,7 @@ trait MusicPlayerSpotifySonosTargetTrait
     private const SONOS_SERVICES = [2311, 3079];
     private const SONOS_POLL_PLAYING = 3000;
     private const SONOS_POLL_IDLE = 15000;
+    private const SONOS_GROUP_SETTLE_MS = 700;
     private const SONOS_MODES = ['NORMAL' => [false, 0], 'REPEAT_ALL' => [false, 1], 'REPEAT_ONE' => [false, 2],
         'SHUFFLE_NOREPEAT' => [true, 0], 'SHUFFLE' => [true, 1], 'SHUFFLE_REPEAT_ONE' => [true, 2]];
     private const SONOS_ITEMS = [
@@ -49,9 +50,15 @@ trait MusicPlayerSpotifySonosTargetTrait
     /** Startdaten für die Kachel: die Räume für die Geräteauswahl und der Zustand, wenn ein Raum das Ziel ist. */
     private function SonosTileConfig(): array
     {
-        $rooms = array_map(static fn (array $r): array => ['id' => $r['id'], 'name' => $r['name']], $this->SonosRooms(false));
         $state = json_decode($this->GetBuffer('SonosState'), true);
-        return ['rooms' => $rooms, 'state' => $this->SonosTarget() !== null && is_array($state) ? $state : null];
+        return ['rooms' => $this->SonosTileRooms(), 'state' => $this->SonosTarget() !== null && is_array($state) ? $state : null];
+    }
+
+    /** Gruppen samt ihrer Räume für die Kachel (ohne Adressen). */
+    private function SonosTileRooms(): array
+    {
+        return array_map(static fn (array $r): array => ['id' => $r['id'], 'name' => $r['name'],
+            'members' => array_map(static fn (array $m): array => ['id' => $m['id'], 'name' => $m['name']], $r['members'] ?? [])], $this->SonosRooms(false));
     }
 
     // ── Aufrufe der Kachel (RequestAction „Sonos“, JSON {c: …}) ──
@@ -95,6 +102,9 @@ trait MusicPlayerSpotifySonosTargetTrait
             case 'release':
                 $this->SonosRelease(true);
                 return;
+            case 'group':
+                $this->SonosGroup($room, (string) ($in['room'] ?? ''), (bool) ($in['join'] ?? false));
+                return;
             case 'list':
                 // Ansicht „Als Nächstes“: die Titel nach dem laufenden; Namen und Cover schlägt die Kachel bei Spotify nach
                 $this->PushToTiles(['type' => 'sonosQueue', 'ids' => $this->SonosQueueAfter($room['ip'])]);
@@ -105,16 +115,52 @@ trait MusicPlayerSpotifySonosTargetTrait
         $this->PollSonos();
     }
 
+    /** Gruppe, die dieser Raum führt oder zu der er gehört (das Standardgerät kann ein Raum in einer Gruppe sein). */
     private function SonosRoomById(string $Id): ?array
     {
         foreach ([false, true] as $refresh) {
             foreach ($this->SonosRooms($refresh) as $room) {
-                if ($room['id'] === $Id) {
+                if ($room['id'] === $Id || in_array($Id, array_column($room['members'] ?? [], 'id'), true)) {
                     return $room;
                 }
             }
         }
         return null;
+    }
+
+    /**
+     * Raum zur Gruppe des Ziels holen oder aus ihr lösen (UPnP wie die Sonos-App). Der Führer selbst bleibt.
+     * Die Gruppe bleibt auch, wenn die Wiedergabe später auf ein Spotify-Gerät wechselt (Nutzerentscheid 28.11.2026).
+     */
+    private function SonosGroup(array $Target, string $MemberId, bool $Join): void
+    {
+        $member = null;
+        foreach ($this->SonosRooms(false) as $room) {
+            foreach ($room['members'] ?? [] as $m) {
+                if ($m['id'] === $MemberId) {
+                    $member = $m;
+                }
+            }
+        }
+        if ($member === null) {
+            throw new InvalidArgumentException('Unknown Sonos room');
+        }
+        $inGroup = in_array($MemberId, array_column($Target['members'] ?? [], 'id'), true);
+        if ($Join && !$inGroup) {
+            $this->SonosSoap($member['ip'], 'AVTransport', 'SetAVTransportURI', ['InstanceID' => 0, 'CurrentURI' => 'x-rincon:' . $Target['id'], 'CurrentURIMetaData' => '']);
+        } elseif (!$Join && $inGroup) {
+            if ($MemberId === $Target['id']) {
+                throw new InvalidArgumentException('The leading room stays in the group');
+            }
+            $this->SonosSoap($member['ip'], 'AVTransport', 'BecomeCoordinatorOfStandaloneGroup', ['InstanceID' => 0]);
+        } else {
+            return;
+        }
+        // Sonos braucht einen Augenblick, bis die Gruppenübersicht den neuen Stand zeigt
+        IPS_Sleep(self::SONOS_GROUP_SETTLE_MS);
+        $this->SetBuffer('SonosRooms', '');
+        $this->SetBuffer('SonosState', '');
+        $this->PollSonos();
     }
 
     private function SonosId(string $Id): string
@@ -332,13 +378,17 @@ trait MusicPlayerSpotifySonosTargetTrait
         $uri = $this->SonosTag($position, 'TrackURI');
         $meta = $this->SonosTag($position, 'TrackMetaData');
         $mode = self::SONOS_MODES[$this->SonosTag($this->SonosSoap($ip, 'AVTransport', 'GetTransportSettings', ['InstanceID' => 0]), 'PlayMode')] ?? [false, 0];
-        $volume = (int) $this->SonosTag($this->SonosSoap($ip, 'RenderingControl', 'GetVolume', ['InstanceID' => 0, 'Channel' => 'Master']), 'CurrentVolume');
+        $volume = count($Room['members'] ?? []) > 1
+            ? (int) $this->SonosTag($this->SonosSoap($ip, 'GroupRenderingControl', 'GetGroupVolume', ['InstanceID' => 0]), 'CurrentVolume')
+            : (int) $this->SonosTag($this->SonosSoap($ip, 'RenderingControl', 'GetVolume', ['InstanceID' => 0, 'Channel' => 'Master']), 'CurrentVolume');
         $ours = preg_match('/^x-sonos-spotify:spotify%3atrack%3a([A-Za-z0-9]{22})/i', $uri, $m) === 1;
         $playing = in_array($transport, ['PLAYING', 'TRANSITIONING'], true);
         return [
             'type'     => 'sonos',
             'active'   => true,
             'room'     => ['id' => $Room['id'], 'name' => $Room['name']],
+            // Gruppen samt Räumen: die Geräteauswahl der Kachel zeigt danach, wer zur Gruppe gehört
+            'rooms'    => $this->SonosTileRooms(),
             'playing'  => $playing && $ours,
             'position' => $ms($this->SonosTag($position, 'RelTime')),
             'duration' => $ms($this->SonosTag($position, 'TrackDuration')),

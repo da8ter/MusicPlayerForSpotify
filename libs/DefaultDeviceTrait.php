@@ -25,8 +25,11 @@ trait MusicPlayerSpotifyDefaultDeviceTrait
         $current = $this->ReadPropertyString('DefaultDevice');
         $options = [['caption' => $this->Translate('None (device that is active at the moment)'), 'value' => '']];
         try {
+            // Einzelne Räume: Gehört der gewählte später zu einer Gruppe, spielt die ganze Gruppe (SonosRoomById)
             foreach ($this->SonosRooms(false) as $room) {
-                $options[] = ['caption' => $room['name'] . ' · Sonos', 'value' => 'sonos:' . $room['id']];
+                foreach (($room['members'] ?? []) ?: [['id' => $room['id'], 'name' => $room['name']]] as $member) {
+                    $options[] = ['caption' => $member['name'] . ' · Sonos', 'value' => 'sonos:' . $member['id']];
+                }
             }
         } catch (\Throwable $e) {
             $this->SendDebug('Sonos', $e->getMessage(), 0);

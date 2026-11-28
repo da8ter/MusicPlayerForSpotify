@@ -577,7 +577,7 @@
   window.AMP = {
     cfg, T, start, run, api, apiAll, call, clearCache, login, logout, state, artwork, debug,
     devices: listDevices,
-    sonosRooms: sonos.rooms, sonosQueue: sonos.queue,
+    sonosRooms: sonos.rooms, sonosQueue: sonos.queue, sonosGroup: sonos.group,
     ghosts,
     onChange: fn => listeners.push(fn),
     notify: text => emit('notice', text),

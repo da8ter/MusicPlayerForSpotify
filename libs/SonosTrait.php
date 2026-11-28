@@ -17,6 +17,7 @@ trait MusicPlayerSpotifySonosTrait
         'RenderingControl'  => '/MediaRenderer/RenderingControl/Control',
         'ZoneGroupTopology' => '/ZoneGroupTopology/Control',
         'ContentDirectory'  => '/MediaServer/ContentDirectory/Control',
+        'GroupRenderingControl' => '/MediaRenderer/GroupRenderingControl/Control',
     ];
     private const SONOS_COMMANDS = ['play', 'pause', 'next', 'previous', 'seek', 'volume'];
     private const SONOS_ROOMS_TTL = 3600;
@@ -90,9 +91,27 @@ trait MusicPlayerSpotifySonosTrait
                 $this->SonosSoap($Ip, 'AVTransport', 'Seek', ['InstanceID' => 0, 'Unit' => 'REL_TIME', 'Target' => sprintf('%d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60)]);
                 break;
             case 'volume':
-                $this->SonosSoap($Ip, 'RenderingControl', 'SetVolume', ['InstanceID' => 0, 'Channel' => 'Master', 'DesiredVolume' => max(0, min(100, (int) ($Args['value'] ?? 0)))]);
+                $volume = max(0, min(100, (int) ($Args['value'] ?? 0)));
+                if ($this->SonosGrouped($Ip)) {
+                    // Gruppe: alle Räume gemeinsam, ihr Verhältnis bleibt (Snapshot wie in der Sonos-App)
+                    $this->SonosSoap($Ip, 'GroupRenderingControl', 'SnapshotGroupVolume', ['InstanceID' => 0]);
+                    $this->SonosSoap($Ip, 'GroupRenderingControl', 'SetGroupVolume', ['InstanceID' => 0, 'DesiredVolume' => $volume]);
+                } else {
+                    $this->SonosSoap($Ip, 'RenderingControl', 'SetVolume', ['InstanceID' => 0, 'Channel' => 'Master', 'DesiredVolume' => $volume]);
+                }
                 break;
         }
+    }
+
+    /** Führt der Lautsprecher mit dieser Adresse eine Gruppe aus mehreren Räumen? */
+    private function SonosGrouped(string $Ip): bool
+    {
+        foreach ($this->SonosRooms(false) as $room) {
+            if ($room['ip'] === $Ip) {
+                return count($room['members'] ?? []) > 1;
+            }
+        }
+        return false;
     }
 
     /** Adresse des Gruppenführers, zu dessen Gruppe ein Raum mit diesem Namen gehört; '' = kein solcher Raum. */
@@ -164,8 +183,9 @@ trait MusicPlayerSpotifySonosTrait
     }
 
     /**
-     * Gruppenübersicht eines Lautsprechers: je Gruppe die Adresse des Führers und die Namen ihrer Räume.
-     * @return list<array{id: string, name: string, ip: string, zones: list<string>}>
+     * Gruppenübersicht eines Lautsprechers: je Gruppe die Adresse des Führers, die Namen ihrer Räume und die
+     * Räume selbst (members: Kennung, Name, Adresse; zum Gruppieren aus der Kachel).
+     * @return list<array{id: string, name: string, ip: string, zones: list<string>, members: list<array{id: string, name: string, ip: string}>}>
      */
     private function SonosTopology(string $Ip): array
     {
@@ -176,18 +196,23 @@ trait MusicPlayerSpotifySonosTrait
             $coordinator = (string) $group['Coordinator'];
             $zones = [];
             $names = [];
+            $members = [];
             $ip = '';
             foreach ($group->ZoneGroupMember as $member) {
                 if ((string) $member['Invisible'] !== '1' && (string) $member['ZoneName'] !== '') {
                     $zones[] = mb_strtolower(trim((string) $member['ZoneName']));
                     $names[] = trim((string) $member['ZoneName']);
+                    $memberIp = (string) parse_url((string) $member['Location'], PHP_URL_HOST);
+                    if (preg_match('/^RINCON_[A-F0-9]{12,24}$/', (string) $member['UUID']) && filter_var($memberIp, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+                        $members[] = ['id' => (string) $member['UUID'], 'name' => mb_substr(trim((string) $member['ZoneName']), 0, 60), 'ip' => $memberIp];
+                    }
                 }
                 if ((string) $member['UUID'] === $coordinator) {
                     $ip = (string) parse_url((string) $member['Location'], PHP_URL_HOST);
                 }
             }
             if ($zones !== [] && preg_match('/^RINCON_[A-F0-9]{12,24}$/', $coordinator) && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) && count($rooms) < 32) {
-                $rooms[] = ['id' => $coordinator, 'name' => mb_substr(implode(' + ', array_unique($names)), 0, 60), 'ip' => $ip, 'zones' => array_values(array_unique($zones))];
+                $rooms[] = ['id' => $coordinator, 'name' => mb_substr(implode(' + ', array_unique($names)), 0, 60), 'ip' => $ip, 'zones' => array_values(array_unique($zones)), 'members' => $members];
             }
         }
         return $rooms;

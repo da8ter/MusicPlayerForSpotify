@@ -261,7 +261,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
   border: 1px solid color-mix(in srgb, var(--content-color, #1d1d1f) 12%, transparent);
   box-shadow: 0 10px 40px rgba(0, 0, 0, .35);
 }
-.sheet-title { font-weight: 700; padding: 4px 6px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-title { flex: none; font-weight: 700; padding: 4px 6px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sheet-item { padding: 12px; border-radius: 12px; font-weight: 700; text-align: left; background: color-mix(in srgb, var(--content-color, #1d1d1f) 9%, transparent); }
 .sheet-item:disabled { opacity: .4; }
 .sheet-cancel { text-align: center; margin-top: 4px; color: var(--accent); }

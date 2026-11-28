@@ -46,7 +46,7 @@ class MusicPlayerForSpotify extends IPSModuleStrict
         'Add to queue', 'Add to playlist…', 'Add to playlist', 'Add to library', 'Remove from library', 'Added to the queue',
         'New playlist', 'Create', 'Playlist created', 'Added to', 'Added to library', 'Removed from library',
         'Could not change the playlist', 'Could not change the library', 'Like', 'Remove like', 'Could not save',
-        'Add to tile favorites', 'Added to tile favorites', 'Up Next', 'Shuffle', 'Repeat', 'Album', 'Playlist', 'Song', 'Artist',
+        'Add to tile favorites', 'Added to tile favorites', 'Up Next', 'Group', 'Shuffle', 'Repeat', 'Album', 'Playlist', 'Song', 'Artist',
         'Rename playlist', 'Delete playlist', 'Remove from playlist', 'Removed from playlist', 'Playlist renamed', 'Playlist deleted',
         'Follow artist', 'Unfollow artist', 'Now following', 'Unfollowed', 'Could not switch the device', 'Playing on', 'Open in Spotify',
         'Spotify does not share this content with this app',

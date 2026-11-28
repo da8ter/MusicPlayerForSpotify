@@ -262,6 +262,7 @@
       box.appendChild(b);
     });
     if (!list.length) box.insertAdjacentHTML('beforeend', '<p class="empty">' + esc(T('No device available: open the tile in a browser or start Spotify on a device')) + '</p>');
+    groupRows(box, sheet, current);
     if (AMP.canPlayHere()) {
       const rename = document.createElement('button');
       rename.className = 'sheet-item';
@@ -278,6 +279,28 @@
     if (window.AMPScroll) window.AMPScroll.bind(box);
     sheet.onclick = e => { if (e.target === sheet) sheet.hidden = true; };
     sheet.hidden = false;
+  }
+
+  // Spielt ein Sonos-Raum: jeder Raum mit Häkchen, Tipp holt ihn zur Gruppe oder löst ihn (der führende bleibt)
+  function groupRows(box, sheet, current) {
+    if (!current.sonos) return;
+    const rooms = AMP.sonosRooms();
+    const target = rooms.filter(r => 'sonos:' + r.id === current.deviceId)[0];
+    const all = [].concat.apply([], rooms.map(r => r.members));
+    if (!target || all.length < 2) return;
+    const head = document.createElement('div');
+    head.className = 'sheet-title';
+    head.textContent = T('Group');
+    box.appendChild(head);
+    all.forEach(m => {
+      const inGroup = target.members.some(x => x.id === m.id);
+      const lead = m.id === target.id;
+      const b = document.createElement('button');
+      b.className = 'sheet-item device' + (inGroup ? ' active' : '');
+      b.innerHTML = svg('speaker') + '<span>' + esc(m.name) + '</span>' + (inGroup ? svg('check', 'check') : '');
+      b.onclick = () => { sheet.hidden = true; if (!lead) AMP.sonosGroup(m.id, !inGroup); };
+      box.appendChild(b);
+    });
   }
 
   // ── Bedienung ──
