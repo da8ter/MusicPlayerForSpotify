@@ -164,7 +164,7 @@
         row.dataset.track = String(t.id);
         row.onclick = e => {
           if (e.target instanceof Element && e.target.closest('.more')) window.AMPActions.menu(trackRef);
-          else AMP.run('playItem', { type: kind, id, index });
+          else AMP.run('playItem', { type: kind, id, index, track: String(t.id) });
         };
         list.appendChild(row);
       });

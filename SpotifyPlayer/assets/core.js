@@ -346,9 +346,8 @@
     return Promise.resolve();
   }
 
-  // Nach einem Befehl an ein anderes Gerät nachfragen, bis Spotify die Änderung meldet (höchstens 8 s). Spotify
-  // braucht dafür oft ein, zwei Sekunden; eine einzelne Abfrage sähe noch den alten Titel bzw. das alte Gerät.
-  // Ein neuer Befehl löst die laufende Nachfrage ab.
+  // Nach einem Befehl an ein anderes Gerät nachfragen, bis Spotify die Änderung meldet (höchstens 8 s; Spotify braucht oft
+  // ein, zwei Sekunden, eine einzelne Abfrage sähe noch den alten Stand). Ein neuer Befehl löst die laufende Nachfrage ab.
   let confirmRun = 0;
   async function confirm(done) {
     const run = ++confirmRun;
@@ -360,12 +359,13 @@
     }
     if (run === confirmRun) schedulePoll(nextPoll());
   }
-  // Woran die Kachel erkennt, dass der Befehl angekommen ist (null: nur einmal kurz danach abfragen)
+  // Woran die Kachel erkennt, dass der Befehl angekommen ist (null: nur einmal kurz danach abfragen). Titel aus laufender
+  // Playlist: Kontext stimmt sofort, erst der neue Titel bestätigt (oder ein anderer, falls Spotify ihn umverknüpft)
   function confirmCheck(command, args, before, result) {
     const now = () => liveState();
     switch (command) {
       case 'transfer': return () => (remote && remote.device && remote.device.id === result) || (!!local && result === slot().deviceId);
-      case 'playItem': return () => { const c = now(); return !!c.item && (args.type === 'track' ? c.item.id === args.id : c.context === 'spotify:' + args.type + ':' + args.id); };
+      case 'playItem': return () => { const c = now(); return !!c.item && (args.type === 'track' ? c.item.id === args.id : c.context === 'spotify:' + args.type + ':' + args.id && (!args.track || c.item.id === args.track || c.item.id !== before.itemId)); };
       case 'playUris': case 'next': case 'previous': return () => { const c = now(); return !!c.item && c.item.id !== before.itemId; };
       case 'play': return () => now().playing;
       case 'pause': return () => !now().playing;
