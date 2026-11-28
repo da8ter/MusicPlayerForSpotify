@@ -139,6 +139,15 @@
       return c.track ? { context_uri: 'spotify:' + c.type + ':' + c.id, offset: { uri: 'spotify:track:' + c.track }, position_ms: c.position } : { uris: ['spotify:track:' + c.id], position_ms: c.position };
     }
 
-    return { take, live, perform, release, queue, rooms: () => rooms };
+    /** Kein Gerät aktiv: Play bzw. den Inhalt ans Modul, das ihn auf dem Standardgerät startet (Sonos-Raum oder Connect-Gerät). */
+    function toDefault(command, args, current) {
+      const uris = command === 'playUris' ? (args.uris || []).filter(u => /^spotify:track:[A-Za-z0-9]{22}$/.test(u)).slice(0, 100) : [];
+      const data = command === 'play' ? Object.assign({ c: 'play' }, content(current) || {})
+        : uris.length ? { c: 'playItem', type: 'track', id: uris[0].split(':').pop(), list: uris }
+        : { c: 'playItem', type: args.type, id: String(args.id), index: Number.isInteger(args.index) ? args.index : 0, list: Array.isArray(args.list) ? args.list.slice(0, 100) : undefined };
+      ctx.action('PlayDefault', JSON.stringify(data));
+    }
+
+    return { take, live, perform, release, queue, toDefault, rooms: () => rooms };
   };
 })();

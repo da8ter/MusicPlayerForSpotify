@@ -10,6 +10,7 @@ require_once __DIR__ . '/../libs/VariablesTrait.php';
 require_once __DIR__ . '/../libs/DockTrait.php';
 require_once __DIR__ . '/../libs/SonosTrait.php';
 require_once __DIR__ . '/../libs/SonosTargetTrait.php';
+require_once __DIR__ . '/../libs/DefaultDeviceTrait.php';
 
 /**
  * Musikplayer für Spotify als Kachel: das Web Playback SDK spielt im Browser (im Visu-Hauptfenster,
@@ -25,6 +26,7 @@ class MusicPlayerForSpotify extends IPSModuleStrict
     use MusicPlayerSpotifyDockTrait;
     use MusicPlayerSpotifySonosTrait;
     use MusicPlayerSpotifySonosTargetTrait;
+    use MusicPlayerSpotifyDefaultDeviceTrait;
 
     private const STATUS_NO_CONNECT = 201;
     private const STATUS_SIGNED_OUT = 202;
@@ -62,6 +64,7 @@ class MusicPlayerForSpotify extends IPSModuleStrict
         $this->RegisterPropertyBoolean('MiniPlayer', false);
         $this->RegisterSonos();
         $this->RegisterSonosTarget();
+        $this->RegisterDefaultDevice();
 
         $this->RegisterAttributeString('RefreshSecret', '');
         $this->RegisterAttributeString('AccessSecret', '');
@@ -173,6 +176,10 @@ class MusicPlayerForSpotify extends IPSModuleStrict
             }
         }
         unset($action);
+        // Standardgerät vor dem Sonos-Feld; die Auswahl hängt von Heimnetz und Konto ab
+        $at = array_search('SonosHost', array_column($form['elements'], 'name'), true);
+        array_splice($form['elements'], $at === false ? count($form['elements']) : (int) $at, 0, [$this->DefaultDeviceFormItem(),
+            ['type' => 'Label', 'caption' => $this->Translate('Play starts on the default device when no device is active at the moment (for example after a pause of several minutes or when the Sonos room played something else). Otherwise playback continues where it was.')]]);
         // Player ohne Kachel und Mini-Player laufen über die Instanz „Visu-Erweiterung“ (Browser-Erweiterung)
         $form['actions'] = array_merge($form['actions'], $this->DockFormItems(
             'Docked onto the Visu Extension: paired browsers are available as a playback device as soon as the visualization is loaded.',
@@ -198,6 +205,7 @@ class MusicPlayerForSpotify extends IPSModuleStrict
             'favorites'   => $this->Favorites(),
             // Sonos-Räume im Heimnetz als Wiedergabeziel (Spotify nennt sie nicht)
             'sonos'       => $signedIn ? $this->SonosTileConfig() : ['rooms' => [], 'state' => null],
+            'defaultDevice' => $this->DefaultDeviceSet(),
             'texts'       => $texts,
         ];
         $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
@@ -253,6 +261,10 @@ class MusicPlayerForSpotify extends IPSModuleStrict
             case 'Sonos':
                 // Sonos-Raum als Ziel wählen, Inhalte dort starten, Modus, Ziel aufgeben (JSON, in HandleSonos geprüft)
                 $this->HandleSonos((string) $Value);
+                return;
+            case 'PlayDefault':
+                // Die Kachel sieht kein aktives Gerät: Play bzw. Inhalt aufs Standardgerät (JSON, in HandlePlayDefault geprüft)
+                $this->HandlePlayDefault((string) $Value);
                 return;
             case 'Seek':
                 // Springen im Titel (Millisekunden); die Kachel nutzt es für Geräte, die Spotify nicht fernsteuern lässt
@@ -449,7 +461,7 @@ class MusicPlayerForSpotify extends IPSModuleStrict
     private function TileHashes(): array
     {
         return [
-            hash('sha256', json_encode([$this->ConnectURL() !== '', $this->ReadPropertyString('PlayerName'), $this->SignedIn()])),
+            hash('sha256', json_encode([$this->ConnectURL() !== '', $this->ReadPropertyString('PlayerName'), $this->SignedIn(), $this->DefaultDeviceSet()])),
             hash('sha256', json_encode($this->Favorites())),
         ];
     }

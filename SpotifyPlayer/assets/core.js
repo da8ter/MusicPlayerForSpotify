@@ -188,10 +188,9 @@
     return { playing: false, position: 0, duration: 0, at: Date.now(), item: null, shuffle: false, repeat: 0, volume: null, context: '', deviceId: '', deviceName: '', deviceType: '', local: false };
   }
 
-  // Aktives Gerät alle 10 s abfragen (30 s, solange der SDK-Player selbst spielt; der Fortschritt läuft
-  // dazwischen in player.js weiter) und kurz nach dem erwarteten Titelende; nur bei sichtbarer Kachel.
-  // Mehrere Kacheln einer Instanz im selben Fenster teilen sich das Ergebnis (als Text im Slot, damit
-  // das Hauptfenster keine Objekte einer verworfenen Kachel hält).
+  // Aktives Gerät alle 10 s abfragen (30 s, solange der SDK-Player selbst spielt; der Fortschritt läuft dazwischen in
+  // player.js weiter) und kurz nach dem erwarteten Titelende; nur bei sichtbarer Kachel. Mehrere Kacheln einer Instanz im
+  // selben Fenster teilen sich das Ergebnis (als Text im Slot: das Hauptfenster hält keine Objekte verworfener Kacheln).
   const SHARED_POLL = 8000;
   let polling = false, pollAgain = false, commandAt = 0, pollOkAt = 0;
   async function poll() {
@@ -376,6 +375,8 @@
   // Liefert true bei Erfolg; Fehler zeigt die Kachel als Hinweis.
   function run(command, args, attempt) {
     attempt = attempt || 0;
+    // Nichts aktiv und ein Standardgerät eingestellt: Das Modul startet dort; bestätigt ist es, sobald ein Gerät aktiv ist
+    if (cfg.defaultDevice && !attempt && STARTS.indexOf(command) >= 0 && !state().deviceId) { sonos.toDefault(command, args || {}, state()); slot().remoteAt = 0; commandAt = Date.now(); confirm(() => !!state().deviceId); return Promise.resolve(true); }
     let before = { itemId: '', local: false };
     return Promise.resolve().then(async () => {
       // Läuft nirgends etwas, spielt Play auf dieser Kachel: Player in der App erst jetzt anlegen
@@ -384,8 +385,7 @@
       before = { itemId: c.item ? c.item.id : '', local: !!(player && c.local && local) };
       return perform(command, args || {});
     }).then(result => {
-      // Zustand nachziehen (die Web API meldet Änderungen nicht von selbst); das geteilte Ergebnis ist jetzt alt.
-      // Spielt die Kachel selbst, melden die SDK-Ereignisse die Änderung sofort.
+      // Zustand nachziehen (die Web API meldet nichts von selbst; geteiltes Ergebnis ist alt). Spielt die Kachel selbst, melden es die SDK-Ereignisse.
       slot().remoteAt = 0;
       commandAt = Date.now();
       if (command === 'transfer') emit('state');

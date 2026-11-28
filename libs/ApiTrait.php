@@ -252,6 +252,11 @@ trait MusicPlayerSpotifyApiTrait
                 if ($device !== '' || !str_starts_with($e->getMessage(), 'HTTP 404')) {
                     throw $e;
                 }
+                // Kein Gerät aktiv: Play und Inhalte gehen ans Standardgerät, wenn eins eingestellt und erreichbar ist
+                $default = $this->PlayOnDefault($Command, $Args);
+                if ($default !== null) {
+                    return $default;
+                }
                 $device = $this->TargetDevice();
                 if ($device === '') {
                     $this->LogMessage($this->Translate('No Spotify device available: open the tile or start Spotify on a device'), KL_WARNING);
@@ -283,7 +288,15 @@ trait MusicPlayerSpotifyApiTrait
             case 'repeat': $this->Api('PUT', '/v1/me/player/repeat', $q + ['state' => self::REPEAT_TO_SPOTIFY[(int) ($Args['value'] ?? 0)] ?? 'off']); break;
             case 'playItem':
                 $uri = SpotifyLink::Uri((string) $Args['type'], (string) $Args['id']);
-                $this->Api('PUT', '/v1/me/player/play', $q, $Args['type'] === 'track' ? ['uris' => [$uri]] : ['context_uri' => $uri]);
+                $body = $Args['type'] === 'track' ? ['uris' => [$uri]] : ['context_uri' => $uri];
+                // Aus der Kachel (Standardgerät): Titel mit seiner Liste bzw. Playlist und Album ab einer Stelle
+                $list = is_array($Args['list'] ?? null) ? $Args['list'] : [];
+                if ($Args['type'] === 'track' && count($list) > 1 && in_array($uri, $list, true)) {
+                    $body = ['uris' => $list, 'offset' => ['uri' => $uri]];
+                } elseif ($Args['type'] !== 'track' && (int) ($Args['index'] ?? 0) > 0) {
+                    $body['offset'] = ['position' => (int) $Args['index']];
+                }
+                $this->Api('PUT', '/v1/me/player/play', $q, $body);
                 break;
             case 'transfer':
                 if ($Device === '') {
