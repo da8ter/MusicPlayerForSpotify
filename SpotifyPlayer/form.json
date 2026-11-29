@@ -35,6 +35,15 @@
             "caption": "Mini player on top of the visualization when the page with the tile is left (needs the Visu Extension)"
         },
         {
+            "type": "Select",
+            "name": "MiniPlayerClick",
+            "caption": "Tap on the cover of the mini player",
+            "options": [
+                { "caption": "Go to the page with the tile", "value": 0 },
+                { "caption": "Show the tile maximized", "value": 1 }
+            ]
+        },
+        {
             "type": "List",
             "name": "Favorites",
             "caption": "Favorites (open.spotify.com links to playlists, albums, songs or artists)",

@@ -155,7 +155,10 @@
             "Default device \"%s\" not reachable": "Standardgerät „%s“ nicht erreichbar",
             "Play starts on the default device when no device is active at the moment (for example after a pause of several minutes or when the Sonos room played something else). Otherwise playback continues where it was.": "Play startet auf dem Standardgerät, wenn gerade kein Gerät aktiv ist (etwa nach einer Pause von einigen Minuten oder wenn der Sonos-Raum etwas anderes gespielt hat). Sonst geht die Wiedergabe dort weiter, wo sie war.",
             "Group": "Gruppe",
-            "The leading room stays in the group": "Der führende Raum bleibt in der Gruppe"
+            "The leading room stays in the group": "Der führende Raum bleibt in der Gruppe",
+            "Tap on the cover of the mini player": "Tipp aufs Cover des Mini-Players",
+            "Go to the page with the tile": "Zur Seite mit der Kachel springen",
+            "Show the tile maximized": "Kachel maximiert anzeigen"
         }
     }
 }

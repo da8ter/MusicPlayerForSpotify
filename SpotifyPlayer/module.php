@@ -62,6 +62,7 @@ class MusicPlayerForSpotify extends IPSModuleStrict
         $this->RegisterPropertyInteger('PollInterval', 30);
         $this->RegisterPropertyString('Favorites', '[]');
         $this->RegisterPropertyBoolean('MiniPlayer', false);
+        $this->RegisterPropertyInteger('MiniPlayerClick', 0);
         $this->RegisterSonos();
         $this->RegisterSonosTarget();
         $this->RegisterDefaultDevice();

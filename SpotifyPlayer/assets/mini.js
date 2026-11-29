@@ -2,7 +2,7 @@
    Erscheint, wenn die Seite mit der Player-Kachel verlassen ist und ein Titel geladen ist; frei verschiebbar
    wie die Klebezettel, die Lage merkt sich der Browser je Instanz. Ein Tipp aufs Cover führt zurück zur
    Seite der Kachel. Die Datei ist in beiden Musik-Modulen gleich; agent.js ruft
-     window.SymconMiniPlayer({ key, texts, send, tile })
+     window.SymconMiniPlayer({ key, texts, send, tile, openObject })
    auf und meldet den Zustand mit update({ playing, title, artist, cover }).
    send(command) mit 'previous' | 'toggle' | 'next'; tile() liefert { at, page } der zuletzt sichtbaren Kachel. */
 (function () {
@@ -229,7 +229,28 @@
       root.addEventListener('pointercancel', up);
     }
 
+    /* Tipp aufs Cover: o.openObject > 0 zeigt die Kachel maximiert, sonst (oder wenn das nicht geht) Sprung zur Seite.
+       Maximiert öffnet die Visualisierung ein Objekt nur auf Nachricht einer ihrer HTML-Kacheln (html-sdk.js openObject:
+       postMessage {type: 'openObject', objectID, token} ans Hauptfenster, token = Zufallswert aus der Adresse dieser Kachel;
+       gelesen in Symcon 9.1, nicht zugesichert). Der Mini-Player leiht sich dafür den Wert einer sichtbaren HTML-Kachel
+       der aktuellen Seite; hat die Seite keine, springt er wie bisher. */
+    function frames(node, out) {
+      Array.prototype.forEach.call(node.querySelectorAll('iframe'), function (f) { out.push(f); });
+      Array.prototype.forEach.call(node.querySelectorAll('*'), function (el) { if (el.shadowRoot) frames(el.shadowRoot, out); });
+      return out;
+    }
+    function openMaximized(id) {
+      var list = frames(d, []);
+      for (var i = 0; i < list.length; i++) {
+        var f = list[i], r = f.getBoundingClientRect(), token = '';
+        if (!r.width || !r.height) continue;
+        try { var u = new URL(f.src, w.location.href); if (u.origin === w.location.origin) token = u.searchParams.get('token') || ''; } catch (e) { /* keine Adresse */ }
+        if (token) { w.postMessage({ type: 'openObject', objectID: id, token: token }, w.location.origin); return true; }
+      }
+      return false;
+    }
     function openTile() {
+      if (o.openObject > 0 && openMaximized(o.openObject)) return;
       var page = (o.tile() || {}).page;
       if (typeof page !== 'string' || page.charAt(0) !== '/' || page.charAt(1) === '/') return;
       var i = page.indexOf('#'), path = i < 0 ? page : page.slice(0, i);

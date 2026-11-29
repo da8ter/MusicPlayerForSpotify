@@ -121,6 +121,7 @@
     mini = w.SymconMiniPlayer({
       key: 'spotify.' + C.instance,
       texts: C.texts,
+      openObject: C.openObject || 0,
       tile: () => { const s = w[SLOT] || {}; return { at: s.tileAt || 0, page: s.tilePage || storedPage() }; },
       send: command => {
         const playing = !!(shown && shown.playing);
