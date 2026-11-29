@@ -231,26 +231,24 @@
 
     /* Tipp aufs Cover: o.openObject > 0 zeigt die Kachel maximiert, sonst (oder wenn das nicht geht) Sprung zur Seite.
        openObject() gibt es nur in HTML-Kacheln (html-sdk.js); das Hauptfenster nimmt es nur von einer lebenden Kachel
-       an (Schlüssel je Kachel, gelesen in Symcon 9.1). Deshalb ruft der Mini-Player openObject in einer Kachel auf:
-       bevorzugt in der eigenen (AMP.cfg.instance), falls die Visualisierung sie noch geladen hält, sonst in einer
-       sichtbaren HTML-Kachel der aktuellen Seite. Gibt es keine, springt er wie bisher. */
+       an (Schlüssel je Kachel, gelesen in Symcon 9.1). Deshalb ruft der Mini-Player openObject in einer sichtbaren
+       HTML-Kachel der aktuellen Seite auf (in der echten Visu 9.0 geprüft: öffnet wie das Vergrößern-Symbol). Eine
+       unsichtbar geladene Kachel einer verlassenen Seite zählt nicht: von dort sprang die Visu zur Startseite
+       (SymBox 9.1, 29.11.2026). Gibt es keine sichtbare, springt er wie bisher zur Seite der Kachel. */
     function frames(node, out) {
       Array.prototype.forEach.call(node.querySelectorAll('iframe'), function (f) { out.push(f); });
       Array.prototype.forEach.call(node.querySelectorAll('*'), function (el) { if (el.shadowRoot) frames(el.shadowRoot, out); });
       return out;
     }
     function openMaximized(id) {
-      var own = null, any = null;
-      frames(d, []).forEach(function (f) {
-        var cw = null;
-        try { cw = f.contentWindow; if (!cw || typeof cw.openObject !== 'function') return; } catch (e) { return; } // fremder Ursprung
-        var cfg = cw.AMP && cw.AMP.cfg, r = f.getBoundingClientRect();
-        if (cfg && Number(cfg.instance) === id) own = cw;
-        else if (!any && r.width && r.height) any = cw;
-      });
-      var target = own || any;
-      if (!target) return false;
-      try { target.openObject(id); return true; } catch (e) { return false; }
+      var list = frames(d, []);
+      for (var i = 0; i < list.length; i++) {
+        var f = list[i], r = f.getBoundingClientRect(), cw = null;
+        if (!r.width || !r.height || r.bottom <= 0 || r.top >= w.innerHeight) continue;
+        try { cw = f.contentWindow; if (!cw || typeof cw.openObject !== 'function') continue; } catch (e) { continue; } // fremder Ursprung
+        try { cw.openObject(id); return true; } catch (e) { /* nächste */ }
+      }
+      return false;
     }
     function openTile() {
       if (o.openObject > 0 && openMaximized(o.openObject)) return;
