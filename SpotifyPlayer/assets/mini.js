@@ -230,24 +230,27 @@
     }
 
     /* Tipp aufs Cover: o.openObject > 0 zeigt die Kachel maximiert, sonst (oder wenn das nicht geht) Sprung zur Seite.
-       Maximiert öffnet die Visualisierung ein Objekt nur auf Nachricht einer ihrer HTML-Kacheln (html-sdk.js openObject:
-       postMessage {type: 'openObject', objectID, token} ans Hauptfenster, token = Zufallswert aus der Adresse dieser Kachel;
-       gelesen in Symcon 9.1, nicht zugesichert). Der Mini-Player leiht sich dafür den Wert einer sichtbaren HTML-Kachel
-       der aktuellen Seite; hat die Seite keine, springt er wie bisher. */
+       openObject() gibt es nur in HTML-Kacheln (html-sdk.js); das Hauptfenster nimmt es nur von einer lebenden Kachel
+       an (Schlüssel je Kachel, gelesen in Symcon 9.1). Deshalb ruft der Mini-Player openObject in einer Kachel auf:
+       bevorzugt in der eigenen (AMP.cfg.instance), falls die Visualisierung sie noch geladen hält, sonst in einer
+       sichtbaren HTML-Kachel der aktuellen Seite. Gibt es keine, springt er wie bisher. */
     function frames(node, out) {
       Array.prototype.forEach.call(node.querySelectorAll('iframe'), function (f) { out.push(f); });
       Array.prototype.forEach.call(node.querySelectorAll('*'), function (el) { if (el.shadowRoot) frames(el.shadowRoot, out); });
       return out;
     }
     function openMaximized(id) {
-      var list = frames(d, []);
-      for (var i = 0; i < list.length; i++) {
-        var f = list[i], r = f.getBoundingClientRect(), token = '';
-        if (!r.width || !r.height) continue;
-        try { var u = new URL(f.src, w.location.href); if (u.origin === w.location.origin) token = u.searchParams.get('token') || ''; } catch (e) { /* keine Adresse */ }
-        if (token) { w.postMessage({ type: 'openObject', objectID: id, token: token }, w.location.origin); return true; }
-      }
-      return false;
+      var own = null, any = null;
+      frames(d, []).forEach(function (f) {
+        var cw = null;
+        try { cw = f.contentWindow; if (!cw || typeof cw.openObject !== 'function') return; } catch (e) { return; } // fremder Ursprung
+        var cfg = cw.AMP && cw.AMP.cfg, r = f.getBoundingClientRect();
+        if (cfg && Number(cfg.instance) === id) own = cw;
+        else if (!any && r.width && r.height) any = cw;
+      });
+      var target = own || any;
+      if (!target) return false;
+      try { target.openObject(id); return true; } catch (e) { return false; }
     }
     function openTile() {
       if (o.openObject > 0 && openMaximized(o.openObject)) return;
