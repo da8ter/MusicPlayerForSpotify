@@ -22,7 +22,7 @@ Aufgebaut wie die Musik-Apps:
 
 ### Ansichten
 
-- **Breit:** Seitenleiste mit den Bereichen und deinen Playlists. Unten links zeigt ein Knopf, auf welchem Gerät Spotify gerade spielt, und öffnet die Geräteauswahl.
+- **Breit:** Seitenleiste mit den Bereichen und deinen Playlists. Unten links zeigt ein Knopf, auf welchem Gerät Spotify gerade spielt, und öffnet die Geräteauswahl. Die Breite der Seitenleiste lässt sich am rechten Rand mit Maus oder Finger ziehen (180 bis 400 px); ein Doppelklick dort stellt die Vorgabe wieder her. Jeder Browser merkt sich seine Breite.
 - **Schmal:** Reiter unten wie auf dem Handy, die Geräteauswahl sitzt fest oben rechts.
 - **Klein:** nur Cover und Steuerung.
 
@@ -75,7 +75,7 @@ Die Visu-Erweiterung besteht aus einer Browser-Erweiterung für Chrome und Edge 
 - **Spotify-Connect-Gerät ohne Kachel:** Jeder gekoppelte Browser meldet sich beim Öffnen der Visualisierung als Gerät bei Spotify an, auch wenn die Player-Kachel noch nie angezeigt wurde. Du kannst die Wiedergabe also aus der Spotify-App, aus einem Skript oder einem Ablaufplan dorthin holen. Das Gerät heißt wie der Gerätename der Instanz plus der Name, den der Browser in der Visu-Erweiterung trägt, etwa „Symcon · Küche“.
 - **Welche Browser mitmachen:** Vorgabe ist jeder gekoppelte Browser. Sobald mehrere Module angedockt sind, legst du in der Visu-Erweiterung fest, welches Modul auf welchem Gerät läuft.
 - **Mini-Player:** Er erscheint, sobald du die Seite mit der Kachel verlässt und ein Titel geladen ist: Cover, Titel, Interpret und Zurück / Wiedergabe / Weiter. Er lässt sich mit Finger oder Maus frei verschieben, der Browser merkt sich die Stelle. Ein Tipp aufs Cover führt zurück zur Seite mit der Kachel. Das × blendet ihn aus, bis der nächste Titel beginnt.
-- **Minimieren:** Der Knopf rechts verkleinert den Mini-Player auf das Cover am linken Fensterrand, mit Wiedergabe / Pause darauf. Ein Tipp aufs Cover klappt ihn wieder auf. Auch das merkt sich der Browser.
+- **Minimieren:** Der Knopf rechts verkleinert den Mini-Player federnd auf das Cover am linken Fensterrand, mit Wiedergabe / Pause darauf. Ein Tipp aufs Cover klappt ihn wieder auf. Auch das merkt sich der Browser. Ist im Betriebssystem „Bewegung reduzieren“ eingeschaltet, klappt er ohne Federn.
 
 **Zu beachten**
 
@@ -96,13 +96,21 @@ Die Visu-Erweiterung besteht aus einer Browser-Erweiterung für Chrome und Edge 
 - **Was anders ist:** Die Spotify-App zeigt diese Wiedergabe nicht als laufend an. „Als Nächstes“ zeigt die Warteschlange des Raums in ihrer Reihenfolge, bis zu 50 Titel; bei eingeschaltetem Zufall spielt der Lautsprecher in anderer Folge. Ein Titel aus einer Liste nimmt bis zu 100 Titel der Liste mit, ein Künstler seine Top-Titel.
 - **Zurück auf ein anderes Gerät:** Wählt ihr wieder ein Spotify-Gerät, hält der Raum an und das Gerät spielt an derselben Stelle weiter.
 - **Aus der Spotify-App gestartet:** Läuft Spotify schon auf einem Sonos, weil ihr es in der Spotify-App dorthin geschickt habt, zeigt die Kachel Titel und Gerät und steuert Wiedergabe, Pause, Weiter, Zurück, Springen und Lautstärke direkt am Lautsprecher.
+- **Gruppen:** Spielt ein Raum, zeigt die Geräteauswahl darunter „Gruppe“ mit allen Räumen. Ein Tipp holt einen Raum dazu oder nimmt ihn heraus; der zuerst gewählte Raum führt die Gruppe und bleibt. Die Lautstärke gilt dann für die ganze Gruppe, das Verhältnis der Räume bleibt. Gruppen aus der Sonos-App erscheinen in der Geräteauswahl als ein Eintrag. Wechselt ihr auf ein Spotify-Gerät, bleibt die Gruppe bestehen.
 - **Finden:** Die Lautsprecher findet das Modul von selbst; klappt das nicht, tragt ihr in der Instanz die Adresse eines Sonos-Lautsprechers ein. Variablen, Mini-Player und Skriptbefehle wirken ebenfalls auf den gewählten Raum.
 
 <p><img src="https://raw.githubusercontent.com/da8ter/images/main/MusicPlayerForSpotify%20Laeuft%20gerade.png" alt="Musikplayer für Spotify — Läuft gerade" width="32%"> <img src="https://raw.githubusercontent.com/da8ter/images/main/MusicPlayerForSpotify%20Geraete.png" alt="Musikplayer für Spotify — Geräteauswahl" width="32%"> <img src="https://raw.githubusercontent.com/da8ter/images/main/MusicPlayerForSpotify%20Warteschlange.png" alt="Musikplayer für Spotify — Warteschlange" width="32%"></p>
 
 ### Skripte und Variablen
 
-Sie steuern immer das aktive Gerät; ohne aktives Gerät die Kachel im Browser oder das erste bekannte Gerät. `SPM_TransferPlayback` holt die Wiedergabe auf ein bestimmtes Gerät.
+Sie steuern immer das aktive Gerät; ohne aktives Gerät das Standardgerät, sonst die Kachel im Browser oder das erste bekannte Gerät. `SPM_TransferPlayback` holt die Wiedergabe auf ein bestimmtes Gerät.
+
+### Standardgerät
+
+Im Formular der Instanz wählst du unter **Standardgerät** einen Sonos-Raum oder ein Spotify-Connect-Gerät. Ist gerade kein Gerät aktiv, starten Play, Favoriten, Links, Skriptbefehle und Inhalte aus der Kachel dort; ein Sonos-Raum spielt bei Play das zuletzt Gespielte. Gehört der Raum gerade zu einer Gruppe, spielt die ganze Gruppe.
+
+- **Wann es greift:** nur ohne aktives Gerät, etwa nach einer Pause von einigen Minuten oder wenn der Sonos-Raum zwischendurch etwas anderes gespielt hat (Radio). Läuft noch ein Gerät oder ist es gerade pausiert, geht die Wiedergabe dort weiter.
+- **Connect-Geräte** merkt sich das Modul über den Namen. Ist das Standardgerät nicht erreichbar, bleibt alles wie ohne Einstellung, und das Log nennt den Grund.
 
 ## Einrichtung
 
