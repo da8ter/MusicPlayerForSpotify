@@ -115,7 +115,12 @@
         + '.smp-c{flex:0 0 48px;width:48px;height:48px;border-radius:8px;background:#3a3a3c center/cover no-repeat;cursor:pointer}'
         + '.smp-t{flex:1;min-width:0}.smp-t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.smp-a{opacity:.72;font-size:13px;margin-top:2px}'
         + '.smp-b{flex:0 0 auto;width:36px;height:36px;border:0;border-radius:50%;background:none;color:inherit;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}'
-        + '.smp-b:active{background:rgba(255,255,255,.15)}.smp-b svg{width:18px;height:18px}.smp-x{width:28px;height:28px;opacity:.6}.smp-x svg{width:14px;height:14px}';
+        + '.smp-b:active{background:rgba(255,255,255,.15)}.smp-b svg{width:18px;height:18px}.smp-x{width:28px;height:28px;opacity:.6}.smp-x svg{width:14px;height:14px}'
+        // Aufgeklappt: Cover links über zwei Zeilen, rechts oben Titel und Interpret (daneben × und Minimieren), darunter die Knöpfe
+        + '.smp.smp-on:not(.smp-min){display:grid;grid-template-columns:64px repeat(3,1fr) auto auto;grid-template-areas:"c t t t x m" "c pv pl nx . .";column-gap:4px;row-gap:2px;align-items:center}'
+        + '.smp:not(.smp-min) .smp-c{grid-area:c;width:64px;height:64px;margin-right:6px}.smp:not(.smp-min) .smp-t{grid-area:t;align-self:end;padding-top:2px}'
+        + '.smp-pv{grid-area:pv;justify-self:center}.smp:not(.smp-min) .smp-p{grid-area:pl;justify-self:center}.smp-nx{grid-area:nx;justify-self:center}'
+        + '.smp-cl{grid-area:x;align-self:start}.smp-mi{grid-area:m;align-self:start}';
       d.head.appendChild(style);
       root = d.createElement('div');
       root.className = 'smp';
@@ -132,16 +137,20 @@
       text.appendChild(artist);
       root.appendChild(img);
       root.appendChild(text);
-      root.appendChild(button(T('Previous'), 'backward-step', '⏮', function () { o.send('previous'); }));
+      var prev = button(T('Previous'), 'backward-step', '⏮', function () { o.send('previous'); });
+      prev.classList.add('smp-pv');
+      root.appendChild(prev);
       bPlay = button(T('Play'), 'play', '▶', function () { state.playing = !state.playing; paintPlay(); o.send('toggle'); });
       bPlay.classList.add('smp-p');
       root.appendChild(bPlay);
-      root.appendChild(button(T('Next'), 'forward-step', '⏭', function () { o.send('next'); }));
+      var next = button(T('Next'), 'forward-step', '⏭', function () { o.send('next'); });
+      next.classList.add('smp-nx');
+      root.appendChild(next);
       var close = button(T('Close'), 'xmark', '×', function () { dismissed = trackKey(); show(); });
-      close.classList.add('smp-x');
+      close.classList.add('smp-x', 'smp-cl');
       root.appendChild(close);
       var minimize = button(T('Minimize'), 'down-left-and-up-right-to-center', '–', function () { setSmall(true); });
-      minimize.classList.add('smp-x');
+      minimize.classList.add('smp-x', 'smp-mi');
       root.appendChild(minimize);
       var expand = button(T('Expand'), 'chevron-right', '›', function () { setSmall(false); });
       expand.classList.add('smp-o');
