@@ -120,7 +120,7 @@
         + '.smp.smp-on:not(.smp-min){display:grid;grid-template-columns:74px repeat(3,1fr) auto auto;grid-template-areas:"c t t t x m" "c pv pl nx . .";column-gap:4px;row-gap:2px;align-items:center}'
         + '.smp:not(.smp-min) .smp-c{grid-area:c;width:64px;height:64px}.smp:not(.smp-min) .smp-t{grid-area:t;align-self:end;padding-top:2px}'
         + '.smp-pv{grid-area:pv;justify-self:center}.smp:not(.smp-min) .smp-p{grid-area:pl;justify-self:center}.smp-nx{grid-area:nx;justify-self:center}'
-        + '.smp-cl{grid-area:x;align-self:start}.smp-mi{grid-area:m;align-self:start}';
+        + '.smp-cl{grid-area:x;align-self:start}.smp-mi{grid-area:m;align-self:start;width:22px;height:28px;opacity:.75}';
       d.head.appendChild(style);
       root = d.createElement('div');
       root.className = 'smp';
@@ -149,8 +149,9 @@
       var close = button(T('Close'), 'xmark', '×', function () { dismissed = trackKey(); show(); });
       close.classList.add('smp-x', 'smp-cl');
       root.appendChild(close);
-      var minimize = button(T('Minimize'), 'down-left-and-up-right-to-center', '–', function () { setSmall(true); });
-      minimize.classList.add('smp-x', 'smp-mi');
+      // Gegenstück zum Ausklappen: derselbe schmale Pfeil, nach links
+      var minimize = button(T('Minimize'), 'chevron-left', '‹', function () { setSmall(true); });
+      minimize.classList.add('smp-mi');
       root.appendChild(minimize);
       var expand = button(T('Expand'), 'chevron-right', '›', function () { setSmall(false); });
       expand.classList.add('smp-o');
