@@ -55,9 +55,27 @@
       small = on;
       try { w.localStorage.setItem(KEY + '.min', on ? '1' : '0'); } catch (e) { /* ohne Speicher */ }
       if (!root) return;
+      var first = root.classList.contains('smp-on') ? box() : null;
+      root.classList.add('smp-anim');
       root.classList.toggle('smp-min', on);
       img.title = T(on ? 'Expand' : 'Open player');
       place();
+      bounce(first);
+    }
+    function box() { return { left: root.offsetLeft, top: root.offsetTop, width: root.offsetWidth }; }
+    /* Ein- und Ausklappen federnd: Lage und Breite schwingen über das Ziel hinaus und pendeln sich ein
+       (gedämpfte Schwingung, abgetastet). Ohne Web Animations oder mit „weniger Bewegung“ springt er wie bisher. */
+    function bounce(first) {
+      var calm = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!first || !root.animate || calm) { root.classList.remove('smp-anim'); return; }
+      var last = box(), frames = [];
+      for (var i = 0; i <= 20; i++) {
+        // Lage schwingt weniger als die Breite und höchstens 12 px über den Fensterrand hinaus
+        var t = i / 20, q = i === 20 ? 1 : 1 - Math.exp(-8 * t) * Math.cos(10 * t), p = i === 20 ? 1 : 1 - Math.exp(-6.5 * t) * Math.cos(12 * t);
+        frames.push({ left: Math.max(-12, first.left + (last.left - first.left) * q) + 'px', top: first.top + (last.top - first.top) * q + 'px', width: Math.max(40, first.width + (last.width - first.width) * p) + 'px' });
+      }
+      var a = root.animate(frames, { duration: 650, easing: 'linear' });
+      a.onfinish = a.oncancel = function () { root.classList.remove('smp-anim'); };
     }
     function trackKey() { return state.title + '\n' + state.artist; }
 
@@ -91,7 +109,7 @@
       style.textContent = '.smp{position:fixed;z-index:2147483001;display:none;align-items:center;gap:10px;box-sizing:border-box;width:min(340px,calc(100vw - 16px));'
         + 'padding:8px 6px 8px 8px;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff;-webkit-backdrop-filter:blur(14.4px) saturate(180%);backdrop-filter:blur(14.4px) saturate(180%);'
         + 'box-shadow:0 6px 24px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.10);text-shadow:0 1px 2px rgba(0,0,0,.35);font:14px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;transition:left .25s ease}'
-        + '.smp.smp-on{display:flex}.smp.smp-drag{cursor:grabbing;transition:none}'
+        + '.smp.smp-on{display:flex}.smp.smp-drag{cursor:grabbing;transition:none}.smp.smp-anim{transition:none;overflow:hidden}'
         + '.smp.smp-min{width:auto;padding:6px 6px 6px 4px;border-left:0;border-radius:0 14px 14px 0}.smp.smp-min>:not(.smp-c):not(.smp-p):not(.smp-o){display:none}.smp-b.smp-o{display:none}'
         + '.smp.smp-min .smp-p{position:absolute;left:10px;top:50%;margin-top:-18px;background:rgba(0,0,0,.45)}.smp.smp-min .smp-o{display:flex;width:22px;margin-left:-4px;opacity:.75}'
         + '.smp-c{flex:0 0 48px;width:48px;height:48px;border-radius:8px;background:#3a3a3c center/cover no-repeat;cursor:pointer}'
