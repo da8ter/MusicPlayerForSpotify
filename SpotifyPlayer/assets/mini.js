@@ -117,10 +117,10 @@
         + '.smp-b{flex:0 0 auto;width:36px;height:36px;border:0;border-radius:50%;background:none;color:inherit;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}'
         + '.smp-b:active{background:rgba(255,255,255,.15)}.smp-b svg{width:18px;height:18px}.smp-x{width:28px;height:28px;opacity:.6}.smp-x svg{width:14px;height:14px}'
         // Aufgeklappt: Cover links über zwei Zeilen, rechts oben Titel und Interpret (daneben × und Minimieren), darunter die Knöpfe
-        + '.smp.smp-on:not(.smp-min){display:grid;grid-template-columns:74px repeat(3,1fr) auto auto;grid-template-areas:"c t t t x m" "c pv pl nx . m";column-gap:4px;row-gap:2px;align-items:center}'
+        + '.smp.smp-on:not(.smp-min){display:grid;grid-template-columns:74px repeat(3,1fr) auto;grid-template-areas:"c t t t r" "c pv pl nx r";column-gap:4px;row-gap:2px;align-items:center}'
         + '.smp:not(.smp-min) .smp-c{grid-area:c;width:64px;height:64px}.smp:not(.smp-min) .smp-t{grid-area:t;align-self:end;padding-top:2px}'
         + '.smp-pv{grid-area:pv;justify-self:center}.smp:not(.smp-min) .smp-p{grid-area:pl;justify-self:center}.smp-nx{grid-area:nx;justify-self:center}'
-        + '.smp-cl{grid-area:x;align-self:start}.smp-mi{grid-area:m;align-self:center;width:22px;opacity:.75}';
+        + '.smp-cl{grid-area:r;align-self:start;justify-self:center;height:24px;margin-top:-4px}.smp-mi{grid-area:r;align-self:center;justify-self:center;width:22px;height:28px;opacity:.75}';
       d.head.appendChild(style);
       root = d.createElement('div');
       root.className = 'smp';
