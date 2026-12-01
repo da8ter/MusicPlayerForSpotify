@@ -87,6 +87,8 @@ Die Visu-Erweiterung besteht aus einer Browser-Erweiterung für Chrome und Edge 
 
 Über die Geräteauswahl zeigt und steuert die Kachel jedes Gerät, auf dem Spotify gerade spielt (Handy, Sonos, Echo, Fernseher …), und holt die Wiedergabe dorthin. Wo die Kachel nicht selbst abspielen kann, bleibt sie Fernbedienung.
 
+**Geräte ausblenden:** Im Formular der Instanz legt ihr unter „Geräteauswahl der Kachel“ fest, was die Kachel anbietet: Spotify-Connect-Geräte und Sonos-Räume je ganz an oder aus, Geräte nach einem Teil ihres Namens ausblenden (kommagetrennt, z. B. `Echo`; greift auch für später dazukommende) und einzelne bekannte Geräte per Häkchen. Spotify nennt keinen Hersteller, nur Name und Art (Lautsprecher, Computer …): Echos erkennt ihr deshalb am Namen. Das gerade aktive Gerät bleibt immer in der Liste. Skripte, Variablen und das Standardgerät sind davon nicht betroffen.
+
 **Warum ein Lautsprecher fehlt:** Die Geräteliste kommt von Spotify (Web API), nicht aus dem Heimnetz. Viele Spotify-Connect-Lautsprecher (Echo, Verstärker, Fernseher) findet die Spotify-App direkt im WLAN; beim Spotify-Konto und damit in dieser Liste erscheinen sie erst, nachdem einmal über die Spotify-App (bei Echo auch über Alexa) auf ihnen abgespielt wurde, und nach längerem Leerlauf verschwinden sie wieder. Manche Gerätemodelle lässt Spotify dort laut Doku ganz weg. Geräte, die Spotify als „eingeschränkt“ meldet (keine Fernsteuerung über die Web API), blendet die Kachel aus. Das gilt für jedes Modul, das Spotify über die Web API steuert.
 
 **Sonos:** Spotify nennt Sonos-Lautsprecher in seiner Geräteliste nicht und lässt sie nicht fernsteuern. Die Kachel bietet die Sonos-Räume aus eurem Heimnetz deshalb selbst an, in der Geräteauswahl mit dem Zusatz „Sonos“.

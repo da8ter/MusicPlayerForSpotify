@@ -158,7 +158,15 @@
             "The leading room stays in the group": "Der führende Raum bleibt in der Gruppe",
             "Tap on the cover of the mini player": "Tipp aufs Cover des Mini-Players",
             "Go to the page with the tile": "Zur Seite mit der Kachel springen",
-            "Show the tile maximized": "Kachel maximiert anzeigen"
+            "Show the tile maximized": "Kachel maximiert anzeigen",
+            "Device selection of the tile: which devices it offers. The active device always stays visible; scripts and the default device are not affected.": "Geräteauswahl der Kachel: welche Geräte sie anbietet. Das gerade aktive Gerät bleibt immer sichtbar; Skripte und das Standardgerät sind nicht betroffen.",
+            "Show Spotify Connect devices": "Spotify-Connect-Geräte anzeigen",
+            "Show Sonos rooms": "Sonos-Räume anzeigen",
+            "Hide devices whose name contains (comma separated, e.g. Echo)": "Geräte ausblenden, deren Name enthält (kommagetrennt, z. B. Echo)",
+            "Known devices": "Bekannte Geräte",
+            "Device": "Gerät",
+            "Kind": "Art",
+            "Show": "Anzeigen"
         }
     }
 }

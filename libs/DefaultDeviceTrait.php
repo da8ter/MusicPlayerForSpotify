@@ -19,8 +19,11 @@ trait MusicPlayerSpotifyDefaultDeviceTrait
         return preg_match('/^(sonos|name):./', $this->ReadPropertyString('DefaultDevice')) === 1;
     }
 
-    /** Auswahl fürs Formular: Sonos-Räume im Heimnetz und die Spotify-Connect-Geräte, die Spotify gerade kennt. */
-    private function DefaultDeviceFormItem(): array
+    /**
+     * Auswahl fürs Formular: Sonos-Räume im Heimnetz und die Spotify-Connect-Geräte, die Spotify gerade kennt.
+     * @param list<array{id: string, name: string, type: string}> $Devices aus FormDevices() (ein Abruf für das ganze Formular)
+     */
+    private function DefaultDeviceFormItem(array $Devices): array
     {
         $current = $this->ReadPropertyString('DefaultDevice');
         $options = [['caption' => $this->Translate('None (device that is active at the moment)'), 'value' => '']];
@@ -34,13 +37,8 @@ trait MusicPlayerSpotifyDefaultDeviceTrait
         } catch (\Throwable $e) {
             $this->SendDebug('Sonos', $e->getMessage(), 0);
         }
-        if ($this->SignedIn()) {
-            $ghosts = $this->GhostPlayers();
-            foreach ($this->DefaultDeviceList() as $device) {
-                if (!in_array($device['id'], $ghosts, true)) {
-                    $options[] = ['caption' => $device['name'], 'value' => 'name:' . $device['name']];
-                }
-            }
+        foreach ($Devices as $device) {
+            $options[] = ['caption' => $device['name'], 'value' => 'name:' . $device['name']];
         }
         $options = array_values(array_intersect_key($options, array_unique(array_column($options, 'value'))));
         if ($current !== '' && !in_array($current, array_column($options, 'value'), true)) {
@@ -49,7 +47,17 @@ trait MusicPlayerSpotifyDefaultDeviceTrait
         return ['type' => 'Select', 'name' => 'DefaultDevice', 'caption' => $this->Translate('Default device'), 'options' => $options];
     }
 
-    /** @return list<array{id: string, name: string}> Spotify-Connect-Geräte, die sich fernsteuern lassen */
+    /** @return list<array{id: string, name: string, type: string}> Connect-Geräte fürs Formular: angemeldet, ohne Geister */
+    private function FormDevices(): array
+    {
+        if (!$this->SignedIn()) {
+            return [];
+        }
+        $ghosts = $this->GhostPlayers();
+        return array_values(array_filter($this->DefaultDeviceList(), static fn (array $d): bool => !in_array($d['id'], $ghosts, true)));
+    }
+
+    /** @return list<array{id: string, name: string, type: string}> Spotify-Connect-Geräte, die sich fernsteuern lassen */
     private function DefaultDeviceList(): array
     {
         try {
@@ -60,7 +68,7 @@ trait MusicPlayerSpotifyDefaultDeviceTrait
         $list = [];
         foreach (is_array($devices) ? $devices : [] as $d) {
             if (is_array($d) && is_string($d['id'] ?? null) && is_string($d['name'] ?? null) && $d['name'] !== '' && ($d['is_restricted'] ?? false) !== true) {
-                $list[] = ['id' => $d['id'], 'name' => $d['name']];
+                $list[] = ['id' => $d['id'], 'name' => $d['name'], 'type' => is_string($d['type'] ?? null) ? $d['type'] : ''];
             }
         }
         return $list;

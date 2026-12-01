@@ -248,9 +248,16 @@
     AMP.sonosRooms().forEach(r => list.push({ id: 'sonos:' + r.id, name: r.name, type: 'Speaker', sonos: true }));
     // Aktiv ist, was Spotify als aktiv meldet; nur wenn die Liste keins nennt, das Gerät des Zustands
     const listed = list.some(d => d.is_active);
-    list.forEach(d => {
+    const isActive = d => current.sonos || !listed ? d.id === current.deviceId : !!d.is_active;
+    // Formular „Geräteauswahl der Kachel“: Arten, Namensmuster, einzelne Geräte; aktives Gerät und „Diese Kachel“ bleiben
+    const f = AMP.cfg.deviceFilter || {};
+    const hidden = Array.isArray(f.hidden) ? f.hidden : [], hide = Array.isArray(f.hide) ? f.hide : [];
+    const roomHidden = d => { const room = AMP.sonosRooms().filter(r => 'sonos:' + r.id === d.id)[0]; const ids = room && room.members.length ? room.members.map(m => m.id) : [d.id.slice(6)]; return ids.every(id => hidden.indexOf('sonos:' + id) >= 0); };
+    const shown = list.filter(d => d.id === sdk || isActive(d) || ((d.sonos ? f.sonos !== false : f.connect !== false)
+      && !(d.sonos ? roomHidden(d) : hidden.indexOf('name:' + d.name) >= 0) && !hide.some(h => String(d.name || '').toLowerCase().indexOf(h) >= 0)));
+    shown.forEach(d => {
       const b = document.createElement('button');
-      const active = current.sonos || !listed ? d.id === current.deviceId : !!d.is_active;
+      const active = isActive(d);
       b.className = 'sheet-item device' + (active ? ' active' : '');
       b.innerHTML = svg(DEVICE_ICONS[d.type] || 'speaker') + '<span>' + esc(d.id === sdk ? T('This tile') : d.name) + (d.id === sdk && d.name && d.name !== T('This tile') ? '<small>' + esc(d.name) + '</small>' : '') + (d.sonos ? '<small>Sonos</small>' : '') + '</span>' + (active ? svg('check', 'check') : '');
       b.onclick = async () => {
@@ -261,7 +268,7 @@
       };
       box.appendChild(b);
     });
-    if (!list.length) box.insertAdjacentHTML('beforeend', '<p class="empty">' + esc(T('No device available: open the tile in a browser or start Spotify on a device')) + '</p>');
+    if (!shown.length) box.insertAdjacentHTML('beforeend', '<p class="empty">' + esc(T('No device available: open the tile in a browser or start Spotify on a device')) + '</p>');
     groupRows(box, sheet, current);
     if (AMP.canPlayHere()) {
       const rename = document.createElement('button');
