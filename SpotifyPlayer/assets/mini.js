@@ -120,6 +120,8 @@
         + '.smp.smp-on:not(.smp-min){display:grid;grid-template-columns:94px repeat(3,1fr) auto;grid-template-rows:1fr 1fr;grid-template-areas:"c t t t r" "c pv pl nx r";column-gap:4px;row-gap:2px;align-items:center}'
         + '.smp:not(.smp-min) .smp-c{grid-area:c}.smp:not(.smp-min) .smp-t{grid-area:t;align-self:end;padding-top:2px}'
         + '.smp-pv{grid-area:pv;justify-self:center}.smp:not(.smp-min) .smp-p{grid-area:pl;justify-self:center}.smp-nx{grid-area:nx;justify-self:center}'
+        // Knöpfe oben in ihrer Zeile, damit Luft zur Zeitleiste bleibt
+        + '.smp:not(.smp-min) .smp-pv,.smp:not(.smp-min) .smp-p,.smp:not(.smp-min) .smp-nx{align-self:start;margin-top:-4px}'
         + '.smp-mi{grid-area:r;align-self:center;justify-self:center;width:22px;height:28px;opacity:.75}'
         // Zeitleiste wie in der Kachel: dünn am unteren Rand, beginnt bündig mit dem Titel (Cover 84 + Abstand 10)
         + '.smp-tm{position:absolute;left:94px;right:30px;bottom:5px;height:3px;border-radius:2px;overflow:hidden;pointer-events:none;background:rgba(255,255,255,.2)}'
