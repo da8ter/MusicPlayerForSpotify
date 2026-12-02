@@ -117,7 +117,7 @@ html:not(.wide) .page-title, html:not(.wide) .album-head .txt { padding-right: 4
 html.wide .mini { left: calc(var(--marginside, 12px) + var(--side-w) + 16px); bottom: calc(var(--tab-gap) + var(--marginbottom, 12px)); max-width: 408px; }
 html.no-mini .mini { display: none; }
 /* Zeitleiste des laufenden Titels: dünn am unteren Rand der Kapsel, beginnt bündig mit dem Titel (Cover + Abstand 10 + Spaltenabstand 4) */
-.mini-time { position: absolute; left: calc(var(--mini-h) + 12px); right: 30px; bottom: 5px; height: 3px; border-radius: 2px; overflow: hidden; pointer-events: none; background: color-mix(in srgb, currentColor 18%, transparent); }
+.mini-time { position: absolute; left: calc(var(--mini-h) + 12px); right: 48px; bottom: 5px; height: 3px; border-radius: 2px; overflow: hidden; pointer-events: none; background: color-mix(in srgb, currentColor 18%, transparent); }
 .mini-time i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 1s linear; }
 .mini-cover { grid-area: c; width: calc(var(--mini-h) - 2px); height: calc(var(--mini-h) - 2px); border-radius: 50%; background: var(--surface) center / cover no-repeat; }
 .mini-txt { grid-area: t; align-self: end; padding-top: 2px; min-width: 0; display: flex; flex-direction: column; }

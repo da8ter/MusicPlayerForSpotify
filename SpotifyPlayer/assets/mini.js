@@ -145,7 +145,7 @@
         + '.smp:not(.smp-min) .smp-pv,.smp:not(.smp-min) .smp-p,.smp:not(.smp-min) .smp-nx{align-self:start;margin-top:-4px}'
         + '.smp-mi{grid-area:r;align-self:center;justify-self:center;width:22px;height:28px;opacity:.75}'
         // Zeitleiste wie in der Kachel: dünn am unteren Rand, beginnt bündig mit dem Titel (Cover 94 + Abstand 10 + Spaltenabstand 4)
-        + '.smp-tm{position:absolute;left:108px;right:30px;bottom:5px;height:3px;border-radius:2px;overflow:hidden;pointer-events:none;background:rgba(255,255,255,.2)}'
+        + '.smp-tm{position:absolute;left:108px;right:48px;bottom:5px;height:3px;border-radius:2px;overflow:hidden;pointer-events:none;background:rgba(255,255,255,.2)}'
         + '.smp-tm i{display:block;height:100%;border-radius:inherit;background:#00cdab;transform:scaleX(0);transform-origin:left}';
       d.head.appendChild(style);
       root = d.createElement('div');
