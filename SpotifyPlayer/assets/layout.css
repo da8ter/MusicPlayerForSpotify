@@ -109,15 +109,15 @@ html:not(.wide) .page-title, html:not(.wide) .album-head .txt { padding-right: 4
   left: var(--marginside, 12px); right: calc(var(--sb-pad) * 2 + var(--sbw));
   bottom: calc(var(--tab-gap) * 2 + var(--marginbottom, 12px) + var(--nav-h));
   max-width: calc(560px + var(--nav-h) + var(--tab-gap)); margin: 0 auto;
-  height: var(--mini-h); display: flex; align-items: center; gap: 10px; padding: 0 8px;
+  height: var(--mini-h); display: flex; align-items: center; gap: 10px; padding: 0 8px 0 0;
   border-radius: 999px; cursor: pointer;
 }
 html.wide .mini { left: calc(var(--marginside, 12px) + var(--side-w) + 16px); bottom: calc(var(--tab-gap) + var(--marginbottom, 12px)); max-width: 640px; }
 html.no-mini .mini { display: none; }
-/* Zeitleiste des laufenden Titels: dünn am unteren Rand der Kapsel, beginnt bündig mit dem Titel (Rand 8 + Cover 42 + Abstand 10) */
-.mini-time { position: absolute; left: 60px; right: 26px; bottom: 6px; height: 3px; border-radius: 2px; overflow: hidden; pointer-events: none; background: color-mix(in srgb, currentColor 18%, transparent); }
+/* Zeitleiste des laufenden Titels: dünn am unteren Rand der Kapsel, beginnt bündig mit dem Titel (Cover 56 + Abstand 10) */
+.mini-time { position: absolute; left: 66px; right: 26px; bottom: 6px; height: 3px; border-radius: 2px; overflow: hidden; pointer-events: none; background: color-mix(in srgb, currentColor 18%, transparent); }
 .mini-time i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 1s linear; }
-.mini-cover { flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--surface) center / cover no-repeat; }
+.mini-cover { flex: none; width: calc(var(--mini-h) - 2px); height: calc(var(--mini-h) - 2px); border-radius: 50%; background: var(--surface) center / cover no-repeat; }
 .mini-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .mini-txt b, .mini-txt small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini-txt b { font-weight: 600; font-size: 14px; }
