@@ -45,7 +45,6 @@
     var root = null, img = null, title = null, artist = null, bPlay = null, fa = null, bar = null, bulge = null;
     var BALL = 94, WARP_R = BALL / 2 + 30, OUT = BALL / 4; // Cover-Durchmesser, Außenradius des Verdrängungs-Rings; eingeklappt ragt die Kugel um OUT links aus dem Fenster
     var CX = BALL / 2 - OUT; // Mitte der eingeklappten Kugel im Fenster
-    var GAP = 6, EDGE = 2; // Abstand um die Kugel (px); Spalte am linken Fensterrand, deren Farbe den Abstand füllt
     var pos = load();
     var small = false; // minimiert: nur das Cover, ragt zu einem Viertel links aus dem Fenster
     try { small = w.localStorage.getItem(KEY + '.min') === '1'; } catch (e) { /* ohne Speicher */ }
@@ -117,7 +116,7 @@
         + '.smp.smp-min .smp-p{position:absolute;left:29px;top:50%;margin-top:-18px;background:rgba(0,0,0,.45)}.smp.smp-min .smp-c{box-shadow:0 6px 24px rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.2)}'
         // Eingeklappt verdrängt die Kugel den Hintergrund: Ring hinter ihr, der die Visu nach außen schiebt (siehe warp())
         + '.smp-warp{position:fixed;left:0;z-index:2147483000;display:none;pointer-events:none;-webkit-backdrop-filter:url(#smp-bulge);backdrop-filter:url(#smp-bulge);'
-        + 'background:radial-gradient(circle at ' + CX + 'px 50%,transparent ' + (BALL / 2 + GAP) + 'px,rgba(255,255,255,.07) ' + (BALL / 2 + GAP + 2) + 'px,transparent ' + (BALL / 2 + GAP + 14) + 'px)}'
+        + 'background:radial-gradient(circle at ' + CX + 'px 50%,transparent ' + (BALL / 2 - 1) + 'px,rgba(255,255,255,.07) ' + (BALL / 2 + 2) + 'px,transparent ' + (BALL / 2 + 14) + 'px)}'
         + '.smp-c{flex:0 0 94px;width:94px;height:94px;border-radius:50%;background:#3a3a3c center/cover no-repeat;cursor:pointer}'
         + '.smp-t{flex:1;min-width:0}.smp-t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.smp-a{opacity:.72;font-size:13px;margin-top:2px}'
         + '.smp-b{flex:0 0 auto;width:36px;height:36px;border:0;border-radius:50%;background:none;color:inherit;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}'
@@ -188,21 +187,17 @@
       var D = 2 * WARP_R, c = d.createElement('canvas'), g = c.getContext('2d');
       if (!g) return;
       c.width = c.height = D;
-      // Abstand um die Kugel: Dort liest jeder Punkt vom linken Fensterrand (x = EDGE) in seiner Höhe, wo die Visu
-      // ihren Außenrand hat, also ihre Hintergrundfarbe zeigt. Weiter außen wird die Visu nach außen geschoben.
-      var shift = CX - WARP_R, rc = BALL / 2, inner = rc + GAP, ring = WARP_R - inner, push = 32;
-      var scale = 2 * Math.ceil(CX + inner - EDGE + 2), map = g.createImageData(D, D);
+      var map = g.createImageData(D, D), push = 32, scale = 2 * push + 4, rc = BALL / 2, ring = WARP_R - rc;
       for (var y = 0; y < D; y++) {
         for (var x = 0; x < D; x++) {
           var dx = x + 0.5 - WARP_R, dy = y + 0.5 - WARP_R, r = Math.sqrt(dx * dx + dy * dy), ox = 0, oy = 0;
-          if (r < inner) ox = EDGE - (x + 0.5 + shift);
-          else if (r < WARP_R) { var t = (r - inner) / ring, k = -push * (1 - t) * (1 - t) / r; ox = dx * k; oy = dy * k; }
+          if (r < WARP_R) { var t = Math.max(0, (r - rc) / ring), k = -push * (1 - t) * (1 - t) / Math.max(r, 1); ox = dx * k; oy = dy * k; }
           var i = (y * D + x) * 4;
           map.data[i] = Math.round(128 + ox / scale * 255); map.data[i + 1] = Math.round(128 + oy / scale * 255); map.data[i + 2] = 128; map.data[i + 3] = 255;
         }
       }
       g.putImageData(map, 0, 0);
-      var width = CX + WARP_R, svg = d.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      var width = CX + WARP_R, shift = CX - WARP_R, svg = d.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('width', '0');
       svg.setAttribute('height', '0');
       svg.setAttribute('aria-hidden', 'true');
