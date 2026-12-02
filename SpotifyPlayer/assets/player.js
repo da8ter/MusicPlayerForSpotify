@@ -314,6 +314,7 @@
   function bind() {
     $('bPrev').innerHTML = svg('previous');
     $('bNext').innerHTML = svg('next');
+    $('miniPrev').innerHTML = svg('previous');
     $('miniNext').innerHTML = svg('next');
     $('volIcon').innerHTML = svg('volume');
     $('bLove').innerHTML = svg('heart');
@@ -345,6 +346,7 @@
     $('bPrev').onclick = () => AMP.run('previous');
     $('bNext').onclick = () => AMP.run('next');
     $('miniPlay').onclick = e => { e.stopPropagation(); toggle(); };
+    $('miniPrev').onclick = e => { e.stopPropagation(); AMP.run('previous'); };
     $('miniNext').onclick = e => { e.stopPropagation(); AMP.run('next'); };
     $('mini').onclick = openPlayer;
     $('npClose').onclick = closePlayer;
