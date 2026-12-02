@@ -354,6 +354,7 @@ trait MusicPlayerSpotifySonosTargetTrait
         $this->SetIfChanged('Shuffle', $state['shuffle']);
         $this->SetIfChanged('Repeat', $state['repeat']);
         $this->SetIfChanged('Device', $room['name']);
+        $this->DockTime((float) $state['position'], (float) $state['duration']);
         $this->DockState();
         // An die Kacheln nur, wenn sich etwas geändert hat oder die Position anders ist, als sie weiterzählen würden
         $last = json_decode($this->GetBuffer('SonosState'), true);

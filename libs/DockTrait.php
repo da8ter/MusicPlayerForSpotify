@@ -134,7 +134,7 @@ trait MusicPlayerSpotifyDockTrait
     /** @return array{type: string, playing: bool, title: string, artist: string, cover: string, device: string} */
     private function DockStateMessage(): array
     {
-        return [
+        $message = [
             'type'    => 'state',
             'playing' => $this->GetValue('Playback') === 2,
             'title'   => (string) $this->GetValue('Title'),
@@ -142,15 +142,41 @@ trait MusicPlayerSpotifyDockTrait
             'cover'   => (string) $this->GetValue('Cover'),
             'device'  => (string) $this->GetValue('Device'),
         ];
+        // Zeitleiste des Mini-Players: nur, wenn die letzte bekannte Position zum laufenden Titel gehört
+        $time = json_decode($this->GetBuffer('DockTime'), true);
+        if (is_array($time) && $time['title'] === $message['title'] && $message['title'] !== '' && $time['duration'] > 0) {
+            $elapsed = $message['playing'] ? (int) round(microtime(true) * 1000) - $time['at'] : 0;
+            $message['position'] = max(0, min($time['duration'], $time['position'] + $elapsed));
+            $message['duration'] = $time['duration'];
+        }
+        return $message;
     }
 
-    /** Zustand an die Geräte (Mini-Player), nur wenn er sich geändert hat. */
+    /** Position und Dauer des laufenden Titels (Millisekunden) für die Zeitleiste des Mini-Players, vor DockState(). */
+    private function DockTime(float $PositionMs, float $DurationMs): void
+    {
+        $this->SetBuffer('DockTime', (string) json_encode([
+            'title'    => (string) $this->GetValue('Title'),
+            'position' => max(0, (int) round($PositionMs)),
+            'duration' => max(0, (int) round($DurationMs)),
+            'at'       => (int) round(microtime(true) * 1000),
+        ]));
+    }
+
+    /** Zustand an die Geräte (Mini-Player), nur wenn er sich geändert hat oder die Position anders ist, als sie weiterläuft. */
     private function DockState(): void
     {
         $message = $this->DockStateMessage();
-        $hash = md5((string) json_encode($message));
-        if ($this->GetBuffer('DockState') !== $hash) {
-            $this->SetBuffer('DockState', $hash);
+        $now = (int) round(microtime(true) * 1000);
+        $hash = md5((string) json_encode(array_diff_key($message, ['position' => 0])));
+        $last = json_decode($this->GetBuffer('DockState'), true);
+        $same = is_array($last) && ($last['hash'] ?? '') === $hash;
+        if ($same && isset($message['position'])) {
+            $expected = (int) $last['position'] + ($message['playing'] ? $now - (int) $last['at'] : 0);
+            $same = abs($expected - $message['position']) < 3000;
+        }
+        if (!$same) {
+            $this->SetBuffer('DockState', (string) json_encode(['hash' => $hash, 'position' => $message['position'] ?? 0, 'at' => $now]));
             $this->SendToDevices($message);
         }
     }

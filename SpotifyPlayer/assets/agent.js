@@ -61,7 +61,7 @@
   function report() {
     const state = snapshot(local);
     if (!state) return;
-    if (mini) mini.update(state);
+    if (mini) mini.update(Object.assign({}, state, { position: Number(local.position) || 0, duration: Number(local.duration) || 0, at: Date.now() }));
     if (tileVisible()) return; // eine sichtbare Kachel meldet selbst
     const json = JSON.stringify(state);
     if (json === lastReport) return;
@@ -112,8 +112,8 @@
     } else if (msg.type === 'auth' && msg.signedIn === false) {
       reset();
     } else if (msg.type === 'state') {
-      shown = msg;
-      if (mini) mini.update(msg);
+      shown = Object.assign({}, msg, { at: Date.now() }); // Position gilt ab Empfang
+      if (mini) mini.update(shown);
     }
   }
 

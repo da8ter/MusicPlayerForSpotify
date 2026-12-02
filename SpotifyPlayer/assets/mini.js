@@ -3,7 +3,8 @@
    wie die Klebezettel, die Lage merkt sich der Browser je Instanz. Ein Tipp aufs Cover führt zurück zur
    Seite der Kachel. Die Datei ist in beiden Musik-Modulen gleich; agent.js ruft
      window.SymconMiniPlayer({ key, texts, send, tile, openObject })
-   auf und meldet den Zustand mit update({ playing, title, artist, cover }).
+   auf und meldet den Zustand mit update({ playing, title, artist, cover, position?, duration?, at? }) (Millisekunden;
+   at = Zeitpunkt der Position, fehlt er, gilt der Aufruf). Ohne Dauer bleibt die Zeitleiste verborgen.
    send(command) mit 'previous' | 'toggle' | 'next'; tile() liefert { at, page } der zuletzt sichtbaren Kachel. */
 (function () {
   'use strict';
@@ -39,8 +40,8 @@
   w.SymconMiniPlayer = function (o) {
     var T = function (k) { return (o.texts && o.texts[k]) || k; };
     var KEY = 'symconMini.' + o.key;
-    var state = { playing: false, title: '', artist: '', cover: '' };
-    var root = null, img = null, title = null, artist = null, bPlay = null, fa = null;
+    var state = { playing: false, title: '', artist: '', cover: '', position: 0, duration: 0, at: 0 };
+    var root = null, img = null, title = null, artist = null, bPlay = null, fa = null, bar = null;
     var pos = load();
     var small = false; // minimiert: nur das Cover, am linken Fensterrand
     try { small = w.localStorage.getItem(KEY + '.min') === '1'; } catch (e) { /* ohne Speicher */ }
@@ -105,12 +106,12 @@
     function build() {
       var style = d.createElement('style');
       style.textContent = '.smp{position:fixed;z-index:2147483001;display:none;align-items:center;gap:10px;box-sizing:border-box;width:min(408px,calc(100vw - 16px));'
-        + 'padding:8px 6px 8px 8px;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff;-webkit-backdrop-filter:blur(14.4px) saturate(180%);backdrop-filter:blur(14.4px) saturate(180%);'
+        + 'padding:8px 14px 10px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff;-webkit-backdrop-filter:blur(14.4px) saturate(180%);backdrop-filter:blur(14.4px) saturate(180%);'
         + 'box-shadow:0 6px 24px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.10);text-shadow:0 1px 2px rgba(0,0,0,.35);font:14px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;transition:left .25s ease}'
         + '.smp.smp-on{display:flex}.smp.smp-drag{cursor:grabbing;transition:none}.smp.smp-anim{transition:none;overflow:hidden}'
-        + '.smp.smp-min{width:auto;padding:6px 6px 6px 4px;border-left:0;border-radius:0 14px 14px 0}.smp.smp-min>:not(.smp-c):not(.smp-p):not(.smp-o){display:none}.smp-b.smp-o{display:none}'
+        + '.smp.smp-min{width:auto;padding:6px 8px 6px 4px;border-left:0;border-radius:0 999px 999px 0}.smp.smp-min>:not(.smp-c):not(.smp-p):not(.smp-o){display:none!important}.smp-b.smp-o{display:none}'
         + '.smp.smp-min .smp-p{position:absolute;left:18px;top:50%;margin-top:-18px;background:rgba(0,0,0,.45)}.smp.smp-min .smp-o{display:flex;width:22px;margin-left:-4px;opacity:.75}'
-        + '.smp-c{flex:0 0 64px;width:64px;height:64px;border-radius:8px;background:#3a3a3c center/cover no-repeat;cursor:pointer}'
+        + '.smp-c{flex:0 0 64px;width:64px;height:64px;border-radius:50%;background:#3a3a3c center/cover no-repeat;cursor:pointer}'
         + '.smp-t{flex:1;min-width:0}.smp-t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.smp-a{opacity:.72;font-size:13px;margin-top:2px}'
         + '.smp-b{flex:0 0 auto;width:36px;height:36px;border:0;border-radius:50%;background:none;color:inherit;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}'
         + '.smp-b:active{background:rgba(255,255,255,.15)}.smp-b svg{width:18px;height:18px}'
@@ -118,7 +119,10 @@
         + '.smp.smp-on:not(.smp-min){display:grid;grid-template-columns:74px repeat(3,1fr) auto;grid-template-areas:"c t t t r" "c pv pl nx r";column-gap:4px;row-gap:2px;align-items:center}'
         + '.smp:not(.smp-min) .smp-c{grid-area:c}.smp:not(.smp-min) .smp-t{grid-area:t;align-self:end;padding-top:2px}'
         + '.smp-pv{grid-area:pv;justify-self:center}.smp:not(.smp-min) .smp-p{grid-area:pl;justify-self:center}.smp-nx{grid-area:nx;justify-self:center}'
-        + '.smp-mi{grid-area:r;align-self:center;justify-self:center;width:22px;height:28px;opacity:.75}';
+        + '.smp-mi{grid-area:r;align-self:center;justify-self:center;width:22px;height:28px;opacity:.75}'
+        // Zeitleiste wie in der Kachel: dünn am unteren Rand, beginnt bündig mit dem Titel (Rand 8 + Cover 64 + Abstand 10)
+        + '.smp-tm{position:absolute;left:82px;right:30px;bottom:5px;height:3px;border-radius:2px;overflow:hidden;pointer-events:none;background:rgba(255,255,255,.2)}'
+        + '.smp-tm i{display:block;height:100%;border-radius:inherit;background:#fff;transform:scaleX(0);transform-origin:left}';
       d.head.appendChild(style);
       root = d.createElement('div');
       root.className = 'smp';
@@ -151,6 +155,10 @@
       var expand = button(T('Expand'), 'chevron-right', '›', function () { setSmall(false); });
       expand.classList.add('smp-o');
       root.appendChild(expand);
+      bar = d.createElement('div');
+      bar.className = 'smp-tm';
+      bar.appendChild(d.createElement('i'));
+      root.appendChild(bar);
       root.classList.toggle('smp-min', small);
       if (small) img.title = T('Expand');
       root.addEventListener('pointerdown', startDrag);
@@ -179,7 +187,16 @@
       artist.textContent = state.artist;
       img.style.backgroundImage = state.cover ? 'url("' + state.cover.replace(/["\\\n]/g, '') + '")' : '';
       paintPlay();
+      paintTime();
       place();
+    }
+
+    function paintTime() {
+      if (!bar) return;
+      bar.style.display = state.duration > 0 ? '' : 'none';
+      if (!(state.duration > 0)) return;
+      var position = state.position + (state.playing ? Date.now() - state.at : 0);
+      bar.firstChild.style.transform = 'scaleX(' + clamp(position / state.duration, 0, 1).toFixed(4) + ')';
     }
 
     function place() {
@@ -246,6 +263,7 @@
       var was = root.classList.contains('smp-on');
       root.classList.toggle('smp-on', on);
       if (on && !was) place();
+      if (on) paintTime();
     }
 
     w.setInterval(show, 300);
@@ -258,6 +276,9 @@
           title: typeof s.title === 'string' ? s.title : '',
           artist: typeof s.artist === 'string' ? s.artist : '',
           cover: typeof s.cover === 'string' && /^https:\/\//.test(s.cover) ? s.cover : '',
+          position: Number(s.position) >= 0 ? Number(s.position) : 0,
+          duration: Number(s.duration) > 0 ? Number(s.duration) : 0,
+          at: Number(s.at) > 0 ? Number(s.at) : Date.now(),
         };
         show();
         if (root) paint();
