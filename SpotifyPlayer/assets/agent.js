@@ -117,6 +117,26 @@
     }
   }
 
+  /* Tipp im Mini-Player, während zuletzt dieser Browser gespielt hat: direkt am eigenen SDK-Player, noch im Klick
+     (ohne Klick auf der Seite gibt der Browser keinen Ton frei). Nach dem Neuladen der Visu hat der Player eine neue
+     Geräte-ID, Spotify hält aber noch die alte für aktiv: Play holt die Wiedergabe dann hierher. */
+  function playLocal(command, playing) {
+    const s = slot();
+    const p = s.player || player;
+    if (!p || !s.deviceId || !token || !shown || !shown.device || shown.device !== s.deviceName) return false;
+    try { if (p.activateElement) p.activateElement(); } catch (e) { /* egal */ }
+    if (local) {
+      (command === 'toggle' ? p.togglePlay() : command === 'next' ? p.nextTrack() : p.previousTrack()).catch(() => {});
+      return true;
+    }
+    if (command !== 'toggle' || playing) return false;
+    fetch('https://api.spotify.com/v1/me/player', {
+      method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ device_ids: [s.deviceId], play: true }),
+    }).catch(() => {});
+    return true;
+  }
+
   if (C.mini && w.SymconMiniPlayer) {
     mini = w.SymconMiniPlayer({
       key: 'spotify.' + C.instance,
@@ -125,7 +145,7 @@
       tile: () => { const s = w[SLOT] || {}; return { at: s.tileAt || 0, page: s.tilePage || storedPage(), accent: s.accent || '' }; },
       send: command => {
         const playing = !!(shown && shown.playing);
-        send('Playback', command === 'previous' ? 0 : command === 'next' ? 4 : playing ? 3 : 2);
+        if (!playLocal(command, playing)) send('Playback', command === 'previous' ? 0 : command === 'next' ? 4 : playing ? 3 : 2);
         if (command === 'toggle' && shown) shown = Object.assign({}, shown, { playing: !playing });
       },
     });
