@@ -112,6 +112,7 @@
       start();
     } else if (msg.type === 'auth' && msg.signedIn === false) {
       reset();
+      if (mini) mini.clear();
     } else if (msg.type === 'state') {
       shown = Object.assign({}, msg, { at: Date.now() }); // Position gilt ab Empfang
       notHere();

@@ -6,7 +6,9 @@
    auf und meldet den Zustand mit update({ playing, title, artist, cover, position?, duration?, at? }) (Millisekunden;
    at = Zeitpunkt der Position, fehlt er, gilt der Aufruf). Ohne Dauer bleibt die Zeitleiste verborgen.
    send(command) mit 'previous' | 'toggle' | 'next'; tile() liefert { at, page, accent } der zuletzt sichtbaren Kachel
-   (accent = Akzentfarbe der Visu, die nur die Kachel kennt; der Mini-Player merkt sie sich im Browser). */
+   (accent = Akzentfarbe der Visu, die nur die Kachel kennt; der Mini-Player merkt sie sich im Browser).
+   Meldet das Modul keinen Titel mehr (Spotify beendet eine lange Pause, Visu neu geladen), bleibt der zuletzt
+   gespielte Titel pausiert stehen; der Browser merkt ihn sich auch über das Neuladen. clear() beim Abmelden. */
 (function () {
   'use strict';
   if (window.SymconMiniPlayer) return;
@@ -42,6 +44,22 @@
     var T = function (k) { return (o.texts && o.texts[k]) || k; };
     var KEY = 'symconMini.' + o.key;
     var state = { playing: false, title: '', artist: '', cover: '', position: 0, duration: 0, at: 0 };
+    try {
+      var last = JSON.parse(w.localStorage.getItem(KEY + '.last') || 'null');
+      if (last && typeof last.title === 'string' && last.title) {
+        state = { playing: false, title: last.title, artist: String(last.artist || ''), cover: /^https:\/\//.test(last.cover) ? last.cover : '',
+          position: Number(last.position) >= 0 ? Number(last.position) : 0, duration: Number(last.duration) > 0 ? Number(last.duration) : 0, at: Date.now() };
+      }
+    } catch (e) { /* ohne Speicher */ }
+    var remembered = '';
+    /* Letzten Titel im Browser merken, nur bei Wechsel von Titel, Cover oder Wiedergabe (dann mit der Position). */
+    function remember() {
+      var mark = [state.title, state.artist, state.cover, state.playing].join('\n');
+      if (!state.title || mark === remembered) return;
+      remembered = mark;
+      var position = Math.min(state.duration || Infinity, state.position + (state.playing ? Date.now() - state.at : 0));
+      try { w.localStorage.setItem(KEY + '.last', JSON.stringify({ title: state.title, artist: state.artist, cover: state.cover, position: position, duration: state.duration })); } catch (e) { /* ohne Speicher */ }
+    }
     var root = null, img = null, title = null, artist = null, bPlay = null, fa = null, bar = null, bulge = null;
     var BALL = 94, WARP_R = BALL / 2 + 30, OUT = BALL / 4; // Cover-Durchmesser, Außenradius des Verdrängungs-Rings; eingeklappt ragt die Kugel um OUT links aus dem Fenster
     var CX = BALL / 2 - OUT; // Mitte der eingeklappten Kugel im Fenster
@@ -351,8 +369,21 @@
           state.duration = before.duration;
           state.at = now;
         }
+        // Kein Titel mehr: den letzten pausiert stehen lassen, an der Stelle, an der er war
+        if (!state.title && before.title) {
+          state = Object.assign({}, before, { playing: false, at: Date.now(),
+            position: Math.min(before.duration || Infinity, before.position + (before.playing ? Date.now() - before.at : 0)) });
+        }
+        remember();
         show();
         if (root) paint();
+      },
+      // Abgemeldet: nichts mehr anzeigen und den gemerkten Titel vergessen
+      clear: function () {
+        state = { playing: false, title: '', artist: '', cover: '', position: 0, duration: 0, at: 0 };
+        remembered = '';
+        try { w.localStorage.removeItem(KEY + '.last'); } catch (e) { /* ohne Speicher */ }
+        show();
       },
     };
   };
