@@ -104,8 +104,9 @@ trait MusicPlayerSpotifyDockTrait
             'expiresAt'   => $this->ReadAttributeInteger('AccessExpiry'),
             'playerName'  => mb_substr(trim($this->ReadPropertyString('PlayerName')) ?: 'Symcon', 0, 60),
             'mini'        => $mini,
-            // Tipp aufs Cover des Mini-Players: Kachel maximiert (diese Instanz) statt Sprung zur Seite
-            'openObject'  => $this->ReadPropertyInteger('MiniPlayerClick') === 1 ? $this->InstanceID : 0,
+            // Tipp aufs Cover des Mini-Players: Kachel maximiert (diese Instanz) statt Sprung zur Seite. Die Adresse
+            // #/<Visu>/<Objekt> dafür gibt es erst ab Symcon 9.1, davor springt der Mini-Player zur Seite.
+            'openObject'  => $this->ReadPropertyInteger('MiniPlayerClick') === 1 && version_compare(IPS_GetKernelVersion(), '9.1', '>=') ? $this->InstanceID : 0,
             'state'       => $this->DockStateMessage(),
             'texts'       => $texts,
         ];
