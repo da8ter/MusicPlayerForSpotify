@@ -49,11 +49,14 @@ trait MusicPlayerSpotifyDeviceFilterTrait
             ['type' => 'CheckBox', 'name' => 'ShowConnect', 'caption' => $this->Translate('Show Spotify Connect devices')],
             ['type' => 'CheckBox', 'name' => 'ShowSonos', 'caption' => $this->Translate('Show Sonos rooms')],
             ['type' => 'ValidationTextBox', 'name' => 'HideNames', 'caption' => $this->Translate('Hide devices whose name contains (comma separated, e.g. Echo)')],
+            // Symcon speichert nur bearbeitbare Spalten; ohne save fehlte der Schlüssel. Die gespeicherten Zeilen sind oben
+            // schon in values gemischt, daher nicht noch einmal zeilenweise (nach Position) aus der Eigenschaft laden.
             ['type' => 'List', 'name' => 'HiddenDevices', 'caption' => $this->Translate('Known devices'), 'add' => false, 'delete' => true, 'rowCount' => min(12, max(3, count($rows))),
+                'loadValuesFromConfiguration' => false,
                 'columns' => [
-                    ['caption' => 'Key', 'name' => 'Key', 'width' => '0px', 'visible' => false],
-                    ['caption' => $this->Translate('Device'), 'name' => 'Name', 'width' => 'auto'],
-                    ['caption' => $this->Translate('Kind'), 'name' => 'Kind', 'width' => '220px'],
+                    ['caption' => 'Key', 'name' => 'Key', 'width' => '0px', 'visible' => false, 'save' => true],
+                    ['caption' => $this->Translate('Device'), 'name' => 'Name', 'width' => 'auto', 'save' => true],
+                    ['caption' => $this->Translate('Kind'), 'name' => 'Kind', 'width' => '220px', 'save' => true],
                     ['caption' => $this->Translate('Show'), 'name' => 'Show', 'width' => '90px', 'edit' => ['type' => 'CheckBox']],
                 ],
                 'values' => array_values($rows)],
