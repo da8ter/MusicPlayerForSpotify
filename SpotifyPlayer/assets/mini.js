@@ -42,7 +42,8 @@
     var T = function (k) { return (o.texts && o.texts[k]) || k; };
     var KEY = 'symconMini.' + o.key;
     var state = { playing: false, title: '', artist: '', cover: '', position: 0, duration: 0, at: 0 };
-    var root = null, img = null, title = null, artist = null, bPlay = null, fa = null, bar = null;
+    var root = null, img = null, title = null, artist = null, bPlay = null, fa = null, bar = null, bulge = null;
+    var BALL = 94, WARP_R = BALL / 2 + 30; // Cover-Durchmesser, Außenradius des Verdrängungs-Rings
     var pos = load();
     var small = false; // minimiert: nur das Cover, am linken Fensterrand
     try { small = w.localStorage.getItem(KEY + '.min') === '1'; } catch (e) { /* ohne Speicher */ }
@@ -68,7 +69,7 @@
        (gedämpfte Schwingung, abgetastet). Ohne Web Animations oder mit „weniger Bewegung“ springt er wie bisher. */
     function bounce(first) {
       var calm = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!first || !root.animate || calm) { root.classList.remove('smp-anim'); return; }
+      if (!first || !root.animate || calm) { root.classList.remove('smp-anim'); placeWarp(); return; }
       var last = box(), frames = [];
       for (var i = 0; i <= 20; i++) {
         // Lage schwingt weniger als die Breite und höchstens 12 px über den Fensterrand hinaus
@@ -76,7 +77,7 @@
         frames.push({ left: Math.max(-12, first.left + (last.left - first.left) * q) + 'px', top: first.top + (last.top - first.top) * q + 'px', width: Math.max(40, first.width + (last.width - first.width) * p) + 'px' });
       }
       var a = root.animate(frames, { duration: 650, easing: 'linear' });
-      a.onfinish = a.oncancel = function () { root.classList.remove('smp-anim'); };
+      a.onfinish = a.oncancel = function () { root.classList.remove('smp-anim'); placeWarp(); };
     }
 
     function icon(name, fallback) {
@@ -110,8 +111,11 @@
         + 'padding:0 14px 0 0;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff;-webkit-backdrop-filter:blur(14.4px) saturate(180%);backdrop-filter:blur(14.4px) saturate(180%);'
         + 'box-shadow:0 6px 24px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.10);text-shadow:0 1px 2px rgba(0,0,0,.35);font:14px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;transition:left .25s ease}'
         + '.smp.smp-on{display:flex}.smp.smp-drag{cursor:grabbing;transition:none}.smp.smp-anim{transition:none;overflow:hidden}'
-        + '.smp.smp-min{width:auto;padding:0 8px 0 0;border-left:0;border-radius:0 999px 999px 0}.smp.smp-min>:not(.smp-c):not(.smp-p):not(.smp-o){display:none!important}.smp-b.smp-o{display:none}'
-        + '.smp.smp-min .smp-p{position:absolute;left:29px;top:50%;margin-top:-18px;background:rgba(0,0,0,.45)}.smp.smp-min .smp-o{display:flex;width:22px;margin-left:-4px;opacity:.75}'
+        + '.smp.smp-min{width:auto;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}.smp.smp-min>:not(.smp-c):not(.smp-p){display:none!important}'
+        + '.smp.smp-min .smp-p{position:absolute;left:29px;top:50%;margin-top:-18px;background:rgba(0,0,0,.45)}.smp.smp-min .smp-c{box-shadow:0 6px 24px rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.2)}'
+        // Eingeklappt verdrängt die Kugel den Hintergrund: Ring hinter ihr, der die Visu nach außen schiebt (siehe warp())
+        + '.smp-warp{position:fixed;left:0;z-index:2147483000;display:none;pointer-events:none;-webkit-backdrop-filter:url(#smp-bulge);backdrop-filter:url(#smp-bulge);'
+        + 'background:radial-gradient(circle at ' + BALL / 2 + 'px 50%,transparent ' + (BALL / 2 - 1) + 'px,rgba(255,255,255,.07) ' + (BALL / 2 + 2) + 'px,transparent ' + (BALL / 2 + 14) + 'px)}'
         + '.smp-c{flex:0 0 94px;width:94px;height:94px;border-radius:50%;background:#3a3a3c center/cover no-repeat;cursor:pointer}'
         + '.smp-t{flex:1;min-width:0}.smp-t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.smp-a{opacity:.72;font-size:13px;margin-top:2px}'
         + '.smp-b{flex:0 0 auto;width:36px;height:36px;border:0;border-radius:50%;background:none;color:inherit;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}'
@@ -155,9 +159,6 @@
       var minimize = button(T('Minimize'), 'chevron-left', '‹', function () { setSmall(true); });
       minimize.classList.add('smp-mi');
       root.appendChild(minimize);
-      var expand = button(T('Expand'), 'chevron-right', '›', function () { setSmall(false); });
-      expand.classList.add('smp-o');
-      root.appendChild(expand);
       bar = d.createElement('div');
       bar.className = 'smp-tm';
       bar.appendChild(d.createElement('i'));
@@ -166,6 +167,7 @@
       if (small) img.title = T('Expand');
       root.addEventListener('pointerdown', startDrag);
       d.body.appendChild(root);
+      warp();
       icons(function (lib, css) {
         fa = lib;
         if (css && !d.getElementById('symcon-fa-css')) { var s = d.createElement('style'); s.id = 'symcon-fa-css'; s.textContent = css; d.head.appendChild(s); }
@@ -173,6 +175,49 @@
         paintPlay();
       });
       w.addEventListener('resize', place);
+    }
+
+    /* Verdrängungs-Ring: backdrop-filter mit SVG-Filter (feDisplacementMap). Die Karte zeichnet ein Canvas einmal:
+       Rot = x, Grün = y, 128 = keine Verschiebung; im Ring liest jeder Punkt näher an der Kugelmitte, zum Außenrand
+       hin immer weniger. Die Kugel sitzt eingeklappt immer am linken Rand, deshalb beginnt der Ring bei x = 0 (links
+       daneben gäbe es nichts zu verschieben). Ohne Unterstützung (Firefox, Safari) oder mit „weniger Bewegung“ kein Ring. */
+    function warp() {
+      if (!w.CSS || !CSS.supports('backdrop-filter', 'url(#x)') || (w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+      var D = 2 * WARP_R, c = d.createElement('canvas'), g = c.getContext('2d');
+      if (!g) return;
+      c.width = c.height = D;
+      var map = g.createImageData(D, D), push = 32, scale = 2 * push + 4, rc = BALL / 2, ring = WARP_R - rc;
+      for (var y = 0; y < D; y++) {
+        for (var x = 0; x < D; x++) {
+          var dx = x + 0.5 - WARP_R, dy = y + 0.5 - WARP_R, r = Math.sqrt(dx * dx + dy * dy), ox = 0, oy = 0;
+          if (r < WARP_R) { var t = Math.max(0, (r - rc) / ring), k = -push * (1 - t) * (1 - t) / Math.max(r, 1); ox = dx * k; oy = dy * k; }
+          var i = (y * D + x) * 4;
+          map.data[i] = Math.round(128 + ox / scale * 255); map.data[i + 1] = Math.round(128 + oy / scale * 255); map.data[i + 2] = 128; map.data[i + 3] = 255;
+        }
+      }
+      g.putImageData(map, 0, 0);
+      var width = D - (WARP_R - rc), shift = rc - WARP_R, svg = d.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('width', '0');
+      svg.setAttribute('height', '0');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.style.position = 'absolute';
+      svg.innerHTML = '<filter id="smp-bulge" x="0" y="0" width="' + width + '" height="' + D + '" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">'
+        + '<feImage href="' + c.toDataURL() + '" x="' + shift + '" y="0" width="' + D + '" height="' + D + '" result="m"/>'
+        + '<feDisplacementMap in="SourceGraphic" in2="m" scale="' + scale + '" xChannelSelector="R" yChannelSelector="G"/></filter>';
+      d.body.appendChild(svg);
+      bulge = d.createElement('div');
+      bulge.className = 'smp-warp';
+      bulge.style.width = width + 'px';
+      bulge.style.height = D + 'px';
+      bulge.style.clipPath = 'circle(' + WARP_R + 'px at ' + rc + 'px 50%)';
+      d.body.appendChild(bulge);
+    }
+    /* Ring nur eingeklappt, sichtbar und in Ruhe (beim Federn ausgeblendet); folgt der Kugel beim Verschieben. */
+    function placeWarp() {
+      if (!bulge) return;
+      var on = small && root.classList.contains('smp-on') && !root.classList.contains('smp-anim');
+      bulge.style.display = on ? 'block' : 'none';
+      if (on) bulge.style.top = (root.offsetTop + BALL / 2 - WARP_R) + 'px';
     }
 
     function paintPlay() {
@@ -217,6 +262,7 @@
       var W = w.innerWidth, H = w.innerHeight, bw = root.offsetWidth, bh = root.offsetHeight;
       root.style.left = small ? '0px' : clamp(pos.x * W - bw / 2, 4, Math.max(4, W - bw - 4)) + 'px';
       root.style.top = clamp(pos.y * H - bh / 2, 4, Math.max(4, H - bh - 4)) + 'px';
+      placeWarp();
     }
 
     /* Verschieben; ohne nennenswerte Bewegung zählt es als Tipp (aufs Cover: zurück zur Kachel, minimiert: aufklappen).
@@ -235,7 +281,7 @@
         var W = w.innerWidth, H = w.innerHeight, bw = root.offsetWidth, bh = root.offsetHeight;
         var y = clamp(top + dy, 4, Math.max(4, H - bh - 4));
         root.style.top = y + 'px';
-        if (small) { pos = { x: pos.x, y: (y + bh / 2) / H }; return; }
+        if (small) { pos = { x: pos.x, y: (y + bh / 2) / H }; placeWarp(); return; }
         var x = clamp(left + dx, 4, Math.max(4, W - bw - 4));
         root.style.left = x + 'px';
         pos = { x: (x + bw / 2) / W, y: (y + bh / 2) / H };
@@ -277,6 +323,7 @@
       var was = root.classList.contains('smp-on');
       root.classList.toggle('smp-on', on);
       if (on && !was) place();
+      else if (!on && was) placeWarp();
       if (on) paintTime();
     }
 

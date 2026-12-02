@@ -76,7 +76,7 @@ Die Visu-Erweiterung besteht aus einer Browser-Erweiterung für Chrome und Edge 
 - **Welche Browser mitmachen:** Vorgabe ist jeder gekoppelte Browser. Sobald mehrere Module angedockt sind, legst du in der Visu-Erweiterung fest, welches Modul auf welchem Gerät läuft.
 - **Mini-Player:** Er erscheint, sobald du die Seite mit der Kachel verlässt und ein Titel geladen ist: Cover, daneben Titel und Interpret, darunter Zurück / Wiedergabe / Weiter. Er lässt sich mit Finger oder Maus frei verschieben, der Browser merkt sich die Stelle. Ein Tipp aufs Cover führt zurück zur Seite mit der Kachel.
 - **Tipp aufs Cover:** Im Formular wählst du, ob er zur Seite mit der Kachel springt oder die Kachel maximiert öffnet. Maximiert geht ab Symcon 9.1; auf älteren Systemen springt er zur Seite.
-- **Minimieren:** Der Knopf rechts verkleinert den Mini-Player federnd auf das Cover am linken Fensterrand, mit Wiedergabe / Pause darauf. Ein Tipp aufs Cover klappt ihn wieder auf. Auch das merkt sich der Browser. Ist im Betriebssystem „Bewegung reduzieren“ eingeschaltet, klappt er ohne Federn.
+- **Minimieren:** Der Knopf rechts verkleinert den Mini-Player federnd auf das Cover am linken Fensterrand, mit Wiedergabe / Pause darauf. Eingeklappt bleibt nur die runde Kugel; in Chrome und Edge weicht die Visu dahinter um sie herum aus, als würde die Kugel sie verdrängen. Ein Tipp aufs Cover klappt ihn wieder auf. Auch das merkt sich der Browser. Ist im Betriebssystem „Bewegung reduzieren“ eingeschaltet, klappt er ohne Federn.
 
 **Zu beachten**
 
