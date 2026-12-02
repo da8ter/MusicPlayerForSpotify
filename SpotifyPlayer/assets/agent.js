@@ -35,12 +35,13 @@
   function tileVisible() { const s = w[SLOT]; return !!(s && s.tileAt && Date.now() - s.tileAt < 2500); }
   // Seite der Kachel aus einem früheren Laden der Visualisierung (core.js merkt sie sich), falls sie seither nicht offen war
   function storedPage() { try { return String(w.localStorage.getItem('symconSpotifyTilePage_' + C.instance) || ''); } catch (e) { return ''; } }
-  function deviceName() {
+  function nameNow() {
     let stored = '';
     try { stored = String(w.localStorage.getItem(NAME_KEY) || '').trim(); } catch (e) { /* ohne Speicher */ }
     const base = C.playerName || 'Symcon';
-    return Promise.resolve((stored || (ext && ext.device.name ? base + ' · ' + ext.device.name : base)).slice(0, 64));
+    return (stored || (ext && ext.device.name ? base + ' · ' + ext.device.name : base)).slice(0, 64);
   }
+  function deviceName() { return Promise.resolve(nameNow()); }
 
   const sdk = w.AMPSdkHost({
     win: () => w, slotName: SLOT, slot, token: () => token, deviceName, sleep, errText,
@@ -83,9 +84,6 @@
       player.addListener('authentication_error', () => send('RefreshToken', ''));
       for (let i = 0; i < 100 && !slot().deviceId; i++) await sleep(100);
       alive();
-      // Nach dem Neuladen: Die Wiedergabe stand auf diesem Browser, der neue Player spielt sie aber nicht
-      await sleep(3000);
-      if (!local && mine() && shown.playing) { shown = Object.assign({}, shown, { playing: false }); if (mini) mini.update(shown); }
     })().finally(() => { starting = null; });
   }
   function alive() {
@@ -116,8 +114,7 @@
       reset();
     } else if (msg.type === 'state') {
       shown = Object.assign({}, msg, { at: Date.now() }); // Position gilt ab Empfang
-      // „Spielt“ auf diesem Browser, aber der eigene Player hat keinen Zustand: das ist das Gerät vor dem Neuladen
-      if (shown.playing && !local && !starting && mine()) shown.playing = false;
+      notHere();
       if (mini) mini.update(shown);
     }
   }
@@ -125,22 +122,31 @@
   /* Tipp im Mini-Player, während zuletzt dieser Browser gespielt hat: direkt am eigenen SDK-Player, noch im Klick
      (ohne Klick auf der Seite gibt der Browser keinen Ton frei). Nach dem Neuladen der Visu hat der Player eine neue
      Geräte-ID, Spotify hält aber noch die alte für aktiv: Play holt die Wiedergabe dann hierher. */
-  function mine() { const s = slot(); return !!((s.player || player) && s.deviceId && shown && shown.device && shown.device === s.deviceName); }
+  // Der zuletzt gemeldete Zustand gehört zu diesem Browser (gleicher Gerätename; vor dem Verbinden der erwartete)
+  function mine() { return !!(shown && shown.device && shown.device === (slot().deviceName || nameNow())); }
+  // „Spielt“ hier, aber der eigene Player hat keinen Zustand: das ist das Gerät vor dem Neuladen, hier spielt nichts
+  function notHere() { if (shown && shown.playing && !local && mine()) shown = Object.assign({}, shown, { playing: false }); }
+  async function transferHere() {
+    for (let i = 0; i < 150 && !(slot().deviceId && (slot().player || player)); i++) await sleep(100);
+    const id = slot().deviceId;
+    if (!id) return;
+    await fetch('https://api.spotify.com/v1/me/player', {
+      method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ device_ids: [id], play: true }),
+    });
+  }
   function playLocal(command) {
     const s = slot();
     const p = s.player || player;
     if (!token || !mine()) return false;
-    try { if (p.activateElement) p.activateElement(); } catch (e) { /* egal */ }
-    if (local) {
+    try { if (p && p.activateElement) p.activateElement(); } catch (e) { /* egal */ }
+    if (local && p) {
       (command === 'toggle' ? p.togglePlay() : command === 'next' ? p.nextTrack() : p.previousTrack()).catch(() => {});
       return true;
     }
     // Der eigene Player hat keinen Zustand, spielt also nicht (auch wenn Spotify das alte Gerät noch als spielend führt)
     if (command !== 'toggle') return false;
-    fetch('https://api.spotify.com/v1/me/player', {
-      method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ device_ids: [s.deviceId], play: true }),
-    }).catch(() => {});
+    transferHere().catch(() => {}); // wartet nötigenfalls, bis der neue Player verbunden ist
     return 'play';
   }
 
@@ -164,6 +170,8 @@
   (w.visuExtReady = w.visuExtReady || []).push(api => {
     ext = api;
     ext.on(C.instance, receive);
+    // Jetzt ist der Gerätename dieses Browsers bekannt: Stand vor dem Neuladen nicht als „spielt“ zeigen
+    if (shown && shown.playing) { notHere(); if (mini) mini.update(shown); }
     ext.onState(on => { if (on) { alive(); start(); } });
     start();
   });
