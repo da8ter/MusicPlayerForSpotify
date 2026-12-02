@@ -517,12 +517,12 @@
 
   async function start() {
     if (cfg.mode !== 'player') { emit('ready'); return; }
-    // Lebenszeichen der sichtbaren Kachel im Hauptfenster: Der Mini-Player der Browser-Erweiterung (mini.js)
-    // erscheint erst, wenn es ausbleibt, also die Seite mit der Kachel verlassen ist.
+    // Lebenszeichen der sichtbaren Kachel im Hauptfenster: Der Mini-Player (mini.js) erscheint erst, wenn es ausbleibt.
     const markTile = () => {
       if (!host || document.visibilityState !== 'visible' || !window.innerWidth || !window.innerHeight) return;
       const s = slot();
-      s.tileAt = Date.now();
+      s.tileAt = Date.now(); // dazu die Akzentfarbe für die Zeitleiste des Mini-Players
+      s.accent = getComputedStyle(document.documentElement).getPropertyValue('--accent-color').trim();
       try {
         const page = (win.location.pathname + win.location.hash).slice(0, 200);
         // Auch im Speicher des Browsers: Nach dem Neuladen der Visualisierung kennt der Mini-Player die Seite der Kachel sonst nicht

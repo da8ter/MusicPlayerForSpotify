@@ -122,7 +122,7 @@
       key: 'spotify.' + C.instance,
       texts: C.texts,
       openObject: C.openObject || 0,
-      tile: () => { const s = w[SLOT] || {}; return { at: s.tileAt || 0, page: s.tilePage || storedPage() }; },
+      tile: () => { const s = w[SLOT] || {}; return { at: s.tileAt || 0, page: s.tilePage || storedPage(), accent: s.accent || '' }; },
       send: command => {
         const playing = !!(shown && shown.playing);
         send('Playback', command === 'previous' ? 0 : command === 'next' ? 4 : playing ? 3 : 2);

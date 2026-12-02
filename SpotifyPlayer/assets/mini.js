@@ -5,7 +5,8 @@
      window.SymconMiniPlayer({ key, texts, send, tile, openObject })
    auf und meldet den Zustand mit update({ playing, title, artist, cover, position?, duration?, at? }) (Millisekunden;
    at = Zeitpunkt der Position, fehlt er, gilt der Aufruf). Ohne Dauer bleibt die Zeitleiste verborgen.
-   send(command) mit 'previous' | 'toggle' | 'next'; tile() liefert { at, page } der zuletzt sichtbaren Kachel. */
+   send(command) mit 'previous' | 'toggle' | 'next'; tile() liefert { at, page, accent } der zuletzt sichtbaren Kachel
+   (accent = Akzentfarbe der Visu, die nur die Kachel kennt; der Mini-Player merkt sie sich im Browser). */
 (function () {
   'use strict';
   if (window.SymconMiniPlayer) return;
@@ -122,7 +123,7 @@
         + '.smp-mi{grid-area:r;align-self:center;justify-self:center;width:22px;height:28px;opacity:.75}'
         // Zeitleiste wie in der Kachel: dünn am unteren Rand, beginnt bündig mit dem Titel (Rand 8 + Cover 64 + Abstand 10)
         + '.smp-tm{position:absolute;left:82px;right:30px;bottom:5px;height:3px;border-radius:2px;overflow:hidden;pointer-events:none;background:rgba(255,255,255,.2)}'
-        + '.smp-tm i{display:block;height:100%;border-radius:inherit;background:#fff;transform:scaleX(0);transform-origin:left}';
+        + '.smp-tm i{display:block;height:100%;border-radius:inherit;background:#00cdab;transform:scaleX(0);transform-origin:left}';
       d.head.appendChild(style);
       root = d.createElement('div');
       root.className = 'smp';
@@ -191,6 +192,16 @@
       place();
     }
 
+    var accent = '';
+    try { accent = w.localStorage.getItem('symconMini.accent') || ''; } catch (e) { /* ohne Speicher */ }
+    function paintAccent(color) {
+      if (color && color !== accent && w.CSS && CSS.supports('color', color)) {
+        accent = color;
+        try { w.localStorage.setItem('symconMini.accent', color); } catch (e) { /* ohne Speicher */ }
+      }
+      if (bar && accent && CSS.supports('color', accent)) bar.firstChild.style.background = accent;
+    }
+
     function paintTime() {
       if (!bar) return;
       bar.style.display = state.duration > 0 ? '' : 'none';
@@ -256,6 +267,7 @@
 
     function show() {
       var tile = o.tile() || {};
+      paintAccent(tile.accent);
       var tileVisible = tile.at && Date.now() - tile.at < HIDE_AFTER;
       var on = !!state.title && !tileVisible;
       if (on && !root) { build(); paint(); }
