@@ -83,6 +83,9 @@
       player.addListener('authentication_error', () => send('RefreshToken', ''));
       for (let i = 0; i < 100 && !slot().deviceId; i++) await sleep(100);
       alive();
+      // Nach dem Neuladen: Die Wiedergabe stand auf diesem Browser, der neue Player spielt sie aber nicht
+      await sleep(3000);
+      if (!local && mine() && shown.playing) { shown = Object.assign({}, shown, { playing: false }); if (mini) mini.update(shown); }
     })().finally(() => { starting = null; });
   }
   function alive() {
@@ -113,6 +116,8 @@
       reset();
     } else if (msg.type === 'state') {
       shown = Object.assign({}, msg, { at: Date.now() }); // Position gilt ab Empfang
+      // „Spielt“ auf diesem Browser, aber der eigene Player hat keinen Zustand: das ist das Gerät vor dem Neuladen
+      if (shown.playing && !local && !starting && mine()) shown.playing = false;
       if (mini) mini.update(shown);
     }
   }
@@ -120,21 +125,23 @@
   /* Tipp im Mini-Player, während zuletzt dieser Browser gespielt hat: direkt am eigenen SDK-Player, noch im Klick
      (ohne Klick auf der Seite gibt der Browser keinen Ton frei). Nach dem Neuladen der Visu hat der Player eine neue
      Geräte-ID, Spotify hält aber noch die alte für aktiv: Play holt die Wiedergabe dann hierher. */
-  function playLocal(command, playing) {
+  function mine() { const s = slot(); return !!((s.player || player) && s.deviceId && shown && shown.device && shown.device === s.deviceName); }
+  function playLocal(command) {
     const s = slot();
     const p = s.player || player;
-    if (!p || !s.deviceId || !token || !shown || !shown.device || shown.device !== s.deviceName) return false;
+    if (!token || !mine()) return false;
     try { if (p.activateElement) p.activateElement(); } catch (e) { /* egal */ }
     if (local) {
       (command === 'toggle' ? p.togglePlay() : command === 'next' ? p.nextTrack() : p.previousTrack()).catch(() => {});
       return true;
     }
-    if (command !== 'toggle' || playing) return false;
+    // Der eigene Player hat keinen Zustand, spielt also nicht (auch wenn Spotify das alte Gerät noch als spielend führt)
+    if (command !== 'toggle') return false;
     fetch('https://api.spotify.com/v1/me/player', {
       method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
       body: JSON.stringify({ device_ids: [s.deviceId], play: true }),
     }).catch(() => {});
-    return true;
+    return 'play';
   }
 
   if (C.mini && w.SymconMiniPlayer) {
@@ -144,8 +151,10 @@
       openObject: C.openObject || 0,
       tile: () => { const s = w[SLOT] || {}; return { at: s.tileAt || 0, page: s.tilePage || storedPage(), accent: s.accent || '' }; },
       send: command => {
-        const playing = !!(shown && shown.playing);
-        if (!playLocal(command, playing)) send('Playback', command === 'previous' ? 0 : command === 'next' ? 4 : playing ? 3 : 2);
+        let playing = !!(shown && shown.playing);
+        const handled = playLocal(command);
+        if (handled === 'play') playing = false; // die Wiedergabe kommt erst hierher, gespielt hat hier nichts
+        else if (!handled) send('Playback', command === 'previous' ? 0 : command === 'next' ? 4 : playing ? 3 : 2);
         if (command === 'toggle' && shown) shown = Object.assign({}, shown, { playing: !playing });
       },
     });
