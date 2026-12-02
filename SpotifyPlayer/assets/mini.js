@@ -285,6 +285,7 @@
     return {
       update: function (s) {
         if (!s || typeof s !== 'object') return;
+        var before = state;
         state = {
           playing: s.playing === true,
           title: typeof s.title === 'string' ? s.title : '',
@@ -294,6 +295,14 @@
           duration: Number(s.duration) > 0 ? Number(s.duration) : 0,
           at: Number(s.at) > 0 ? Number(s.at) : Date.now(),
         };
+        // Meldung ohne Zeit (z. B. vom Modul, wenn die Kachel den Zustand gemeldet hat) zum selben Titel:
+        // die letzte bekannte Position weiterzählen, statt die Zeitleiste auszublenden
+        if (!state.duration && before.duration && before.title === state.title && before.artist === state.artist) {
+          var now = Date.now();
+          state.position = Math.min(before.duration, before.position + (before.playing ? now - before.at : 0));
+          state.duration = before.duration;
+          state.at = now;
+        }
         show();
         if (root) paint();
       },

@@ -510,6 +510,10 @@ class MusicPlayerForSpotify extends IPSModuleStrict
         $this->SetIfChanged('Repeat', max(0, min(2, (int) ($state['repeat'] ?? 0))));
         $this->SetIfChanged('Device', $text($state['device'] ?? '', 60));
         $this->DockState();
+        // Die Kachel meldet keine Position: für die Zeitleiste des Mini-Players einmal bei Spotify nachfragen
+        if ($playing && $this->DockNeedsTime()) {
+            $this->SetTimerInterval('PollOnce', 1500);
+        }
         $deviceId = $text($state['deviceId'] ?? '', 80);
         // Für das Sonos-Ziel: Spielt laut Kachel ein Spotify-Gerät, hat der Raum die Wiedergabe abgegeben (PollSonos)
         $this->SetBuffer('TileActive', $playing && $deviceId !== '' && !str_starts_with($deviceId, 'sonos:') ? (string) time() : '');

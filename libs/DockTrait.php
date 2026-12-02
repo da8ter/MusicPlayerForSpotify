@@ -152,6 +152,14 @@ trait MusicPlayerSpotifyDockTrait
         return $message;
     }
 
+    /** Ein Mini-Player läuft, kennt aber keine Position zum laufenden Titel. */
+    private function DockNeedsTime(): bool
+    {
+        $time = json_decode($this->GetBuffer('DockTime'), true);
+        return $this->ReadPropertyBoolean('MiniPlayer') && $this->Docked() && $this->GetValue('Title') !== ''
+            && !(is_array($time) && $time['title'] === $this->GetValue('Title') && $time['duration'] > 0);
+    }
+
     /** Position und Dauer des laufenden Titels (Millisekunden) für die Zeitleiste des Mini-Players, vor DockState(). */
     private function DockTime(float $PositionMs, float $DurationMs): void
     {
