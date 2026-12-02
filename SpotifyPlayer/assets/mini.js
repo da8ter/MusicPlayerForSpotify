@@ -40,7 +40,6 @@
     var T = function (k) { return (o.texts && o.texts[k]) || k; };
     var KEY = 'symconMini.' + o.key;
     var state = { playing: false, title: '', artist: '', cover: '' };
-    var dismissed = '';  // Titel, für den der Nutzer den Mini-Player geschlossen hat
     var root = null, img = null, title = null, artist = null, bPlay = null, fa = null;
     var pos = load();
     var small = false; // minimiert: nur das Cover, am linken Fensterrand
@@ -77,7 +76,6 @@
       var a = root.animate(frames, { duration: 650, easing: 'linear' });
       a.onfinish = a.oncancel = function () { root.classList.remove('smp-anim'); };
     }
-    function trackKey() { return state.title + '\n' + state.artist; }
 
     function icon(name, fallback) {
       if (fa) {
@@ -115,12 +113,12 @@
         + '.smp-c{flex:0 0 64px;width:64px;height:64px;border-radius:8px;background:#3a3a3c center/cover no-repeat;cursor:pointer}'
         + '.smp-t{flex:1;min-width:0}.smp-t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.smp-a{opacity:.72;font-size:13px;margin-top:2px}'
         + '.smp-b{flex:0 0 auto;width:36px;height:36px;border:0;border-radius:50%;background:none;color:inherit;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}'
-        + '.smp-b:active{background:rgba(255,255,255,.15)}.smp-b svg{width:18px;height:18px}.smp-x{width:28px;height:28px;opacity:.6}.smp-x svg{width:14px;height:14px}'
-        // Aufgeklappt: Cover links über zwei Zeilen, rechts oben Titel und Interpret (daneben × und Minimieren), darunter die Knöpfe
+        + '.smp-b:active{background:rgba(255,255,255,.15)}.smp-b svg{width:18px;height:18px}'
+        // Aufgeklappt: Cover links über zwei Zeilen, rechts oben Titel und Interpret (daneben Minimieren), darunter die Knöpfe
         + '.smp.smp-on:not(.smp-min){display:grid;grid-template-columns:74px repeat(3,1fr) auto;grid-template-areas:"c t t t r" "c pv pl nx r";column-gap:4px;row-gap:2px;align-items:center}'
         + '.smp:not(.smp-min) .smp-c{grid-area:c}.smp:not(.smp-min) .smp-t{grid-area:t;align-self:end;padding-top:2px}'
         + '.smp-pv{grid-area:pv;justify-self:center}.smp:not(.smp-min) .smp-p{grid-area:pl;justify-self:center}.smp-nx{grid-area:nx;justify-self:center}'
-        + '.smp-cl{grid-area:r;align-self:start;justify-self:center;height:24px;margin-top:-4px}.smp-mi{grid-area:r;align-self:center;justify-self:center;width:22px;height:28px;opacity:.75}';
+        + '.smp-mi{grid-area:r;align-self:center;justify-self:center;width:22px;height:28px;opacity:.75}';
       d.head.appendChild(style);
       root = d.createElement('div');
       root.className = 'smp';
@@ -146,9 +144,6 @@
       var next = button(T('Next'), 'forward-step', '⏭', function () { o.send('next'); });
       next.classList.add('smp-nx');
       root.appendChild(next);
-      var close = button(T('Close'), 'xmark', '×', function () { dismissed = trackKey(); show(); });
-      close.classList.add('smp-x', 'smp-cl');
-      root.appendChild(close);
       // Gegenstück zum Ausklappen: derselbe schmale Pfeil, nach links
       var minimize = button(T('Minimize'), 'chevron-left', '‹', function () { setSmall(true); });
       minimize.classList.add('smp-mi');
@@ -245,7 +240,7 @@
     function show() {
       var tile = o.tile() || {};
       var tileVisible = tile.at && Date.now() - tile.at < HIDE_AFTER;
-      var on = !!state.title && !tileVisible && dismissed !== trackKey();
+      var on = !!state.title && !tileVisible;
       if (on && !root) { build(); paint(); }
       if (!root) return;
       var was = root.classList.contains('smp-on');
@@ -264,8 +259,6 @@
           artist: typeof s.artist === 'string' ? s.artist : '',
           cover: typeof s.cover === 'string' && /^https:\/\//.test(s.cover) ? s.cover : '',
         };
-        if (dismissed && dismissed !== trackKey()) dismissed = ''; // anderer Titel: wieder zeigen
-        if (!state.title) dismissed = '';
         show();
         if (root) paint();
       },
