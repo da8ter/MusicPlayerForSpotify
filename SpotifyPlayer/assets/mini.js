@@ -111,20 +111,20 @@
         + 'box-shadow:0 6px 24px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.10);text-shadow:0 1px 2px rgba(0,0,0,.35);font:14px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;transition:left .25s ease}'
         + '.smp.smp-on{display:flex}.smp.smp-drag{cursor:grabbing;transition:none}.smp.smp-anim{transition:none;overflow:hidden}'
         + '.smp.smp-min{width:auto;padding:0 8px 0 0;border-left:0;border-radius:0 999px 999px 0}.smp.smp-min>:not(.smp-c):not(.smp-p):not(.smp-o){display:none!important}.smp-b.smp-o{display:none}'
-        + '.smp.smp-min .smp-p{position:absolute;left:24px;top:50%;margin-top:-18px;background:rgba(0,0,0,.45)}.smp.smp-min .smp-o{display:flex;width:22px;margin-left:-4px;opacity:.75}'
-        + '.smp-c{flex:0 0 84px;width:84px;height:84px;border-radius:50%;background:#3a3a3c center/cover no-repeat;cursor:pointer}'
+        + '.smp.smp-min .smp-p{position:absolute;left:29px;top:50%;margin-top:-18px;background:rgba(0,0,0,.45)}.smp.smp-min .smp-o{display:flex;width:22px;margin-left:-4px;opacity:.75}'
+        + '.smp-c{flex:0 0 94px;width:94px;height:94px;border-radius:50%;background:#3a3a3c center/cover no-repeat;cursor:pointer}'
         + '.smp-t{flex:1;min-width:0}.smp-t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.smp-a{opacity:.72;font-size:13px;margin-top:2px}'
         + '.smp-b{flex:0 0 auto;width:36px;height:36px;border:0;border-radius:50%;background:none;color:inherit;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}'
         + '.smp-b:active{background:rgba(255,255,255,.15)}.smp-b svg{width:18px;height:18px}'
         // Aufgeklappt: Cover ohne Abstand zum Rand links über zwei Zeilen, rechts oben Titel und Interpret (daneben Minimieren), darunter die Knöpfe
-        + '.smp.smp-on:not(.smp-min){display:grid;grid-template-columns:94px repeat(3,1fr) auto;grid-template-rows:1fr 1fr;grid-template-areas:"c t t t r" "c pv pl nx r";column-gap:4px;row-gap:2px;align-items:center}'
-        + '.smp:not(.smp-min) .smp-c{grid-area:c}.smp:not(.smp-min) .smp-t{grid-area:t;align-self:end;padding-top:2px}'
+        + '.smp.smp-on:not(.smp-min){display:grid;grid-template-columns:104px repeat(3,1fr) auto;grid-template-rows:1fr 1fr;grid-template-areas:"c t t t r" "c pv pl nx r";column-gap:4px;row-gap:2px;align-items:center}'
+        + '.smp:not(.smp-min) .smp-c{grid-area:c}.smp:not(.smp-min) .smp-t{grid-area:t;align-self:end;padding-top:2px}.smp-t div:first-child{font-size:16px}'
         + '.smp-pv{grid-area:pv;justify-self:center}.smp:not(.smp-min) .smp-p{grid-area:pl;justify-self:center}.smp-nx{grid-area:nx;justify-self:center}'
         // Knöpfe oben in ihrer Zeile, damit Luft zur Zeitleiste bleibt
         + '.smp:not(.smp-min) .smp-pv,.smp:not(.smp-min) .smp-p,.smp:not(.smp-min) .smp-nx{align-self:start;margin-top:-4px}'
         + '.smp-mi{grid-area:r;align-self:center;justify-self:center;width:22px;height:28px;opacity:.75}'
-        // Zeitleiste wie in der Kachel: dünn am unteren Rand, beginnt bündig mit dem Titel (Cover 84 + Abstand 10)
-        + '.smp-tm{position:absolute;left:94px;right:30px;bottom:5px;height:3px;border-radius:2px;overflow:hidden;pointer-events:none;background:rgba(255,255,255,.2)}'
+        // Zeitleiste wie in der Kachel: dünn am unteren Rand, beginnt bündig mit dem Titel (Cover 94 + Abstand 10 + Spaltenabstand 4)
+        + '.smp-tm{position:absolute;left:108px;right:30px;bottom:5px;height:3px;border-radius:2px;overflow:hidden;pointer-events:none;background:rgba(255,255,255,.2)}'
         + '.smp-tm i{display:block;height:100%;border-radius:inherit;background:#00cdab;transform:scaleX(0);transform-origin:left}';
       d.head.appendChild(style);
       root = d.createElement('div');

@@ -5,7 +5,7 @@
   /* Untere Reiterleiste wie in der SymDo-Web-App: schwebende Glas-Kapsel, daneben die Suche als Kreis */
   --nav-h: 68px;
   --tab-gap: 10px;
-  --mini-h: 84px;
+  --mini-h: 96px;
   --mini-space: calc(var(--mini-h) + 10px);
   --side-w: 230px;
   /* Polster unter dem Inhalt, damit die letzte Zeile über Reitern und Mini-Player erreichbar bleibt */
@@ -111,18 +111,18 @@ html:not(.wide) .page-title, html:not(.wide) .album-head .txt { padding-right: 4
   max-width: 408px; margin: 0 auto;
   height: var(--mini-h); padding: 0 14px 0 0; border-radius: 999px; cursor: pointer;
   /* wie der Mini-Player über der Visu (mini.js): Cover ohne Abstand links über zwei Zeilen, oben Titel, darunter die Knöpfe */
-  display: grid; grid-template-columns: calc(var(--mini-h) + 6px) repeat(3, 1fr); grid-template-rows: 1fr 1fr;
+  display: grid; grid-template-columns: calc(var(--mini-h) + 8px) repeat(3, 1fr); grid-template-rows: 1fr 1fr;
   grid-template-areas: "c t t t" "c pv pl nx"; column-gap: 4px; row-gap: 2px; align-items: center;
 }
 html.wide .mini { left: calc(var(--marginside, 12px) + var(--side-w) + 16px); bottom: calc(var(--tab-gap) + var(--marginbottom, 12px)); max-width: 408px; }
 html.no-mini .mini { display: none; }
-/* Zeitleiste des laufenden Titels: dünn am unteren Rand der Kapsel, beginnt bündig mit dem Titel (Cover + Abstand 10) */
-.mini-time { position: absolute; left: calc(var(--mini-h) + 10px); right: 30px; bottom: 5px; height: 3px; border-radius: 2px; overflow: hidden; pointer-events: none; background: color-mix(in srgb, currentColor 18%, transparent); }
+/* Zeitleiste des laufenden Titels: dünn am unteren Rand der Kapsel, beginnt bündig mit dem Titel (Cover + Abstand 10 + Spaltenabstand 4) */
+.mini-time { position: absolute; left: calc(var(--mini-h) + 12px); right: 30px; bottom: 5px; height: 3px; border-radius: 2px; overflow: hidden; pointer-events: none; background: color-mix(in srgb, currentColor 18%, transparent); }
 .mini-time i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 1s linear; }
 .mini-cover { grid-area: c; width: calc(var(--mini-h) - 2px); height: calc(var(--mini-h) - 2px); border-radius: 50%; background: var(--surface) center / cover no-repeat; }
 .mini-txt { grid-area: t; align-self: end; padding-top: 2px; min-width: 0; display: flex; flex-direction: column; }
 .mini-txt b, .mini-txt small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mini-txt b { font-weight: 400; font-size: 14px; }
+.mini-txt b { font-weight: 400; font-size: 16px; }
 .mini-txt small { color: var(--muted); font-size: 13px; margin-top: 2px; }
 /* Knöpfe oben in ihrer Zeile, damit Luft zur Zeitleiste bleibt */
 .mini-btn { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; justify-self: center; align-self: start; margin-top: -4px; }
