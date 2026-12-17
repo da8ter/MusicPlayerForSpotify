@@ -44,6 +44,11 @@
             ]
         },
         {
+            "type": "CheckBox",
+            "name": "MiniPlayerWarp",
+            "caption": "Warp effect around the mini player: the visualization behind it gives way (Chrome and Edge only)"
+        },
+        {
             "type": "List",
             "name": "Favorites",
             "caption": "Favorites (open.spotify.com links to playlists, albums, songs or artists)",

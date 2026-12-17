@@ -8,6 +8,7 @@
             "Sign in from the tile or with the link below; the sign-in runs through Symcon's OAuth service and needs an active Symcon Connect. Playback needs Spotify Premium.": "Anmelden in der Kachel oder über den Link unten; die Anmeldung läuft über den OAuth-Dienst von Symcon und braucht ein aktives Symcon Connect. Die Wiedergabe braucht Spotify Premium.",
             "Device name of the tile in Spotify Connect": "Gerätename der Kachel in Spotify Connect",
             "Update variables during playback every": "Variablen während der Wiedergabe aktualisieren alle",
+            "Warp effect around the mini player: the visualization behind it gives way (Chrome and Edge only)": "Warp-Effekt um den Mini-Player: Die Visualisierung dahinter weicht aus (nur Chrome und Edge)",
             "Without playback at most every 60 s. While a tile is open, it reports the state itself and the instance does not query.": "Ohne Wiedergabe höchstens alle 60 s. Solange eine Kachel offen ist, meldet sie den Zustand selbst und die Instanz fragt nicht ab.",
             "paused for %d s": "Pause für %d s",
             "Spotify rate limit reached: requests paused for %d s": "Spotify-Abruflimit erreicht: Abrufe für %d s pausiert",

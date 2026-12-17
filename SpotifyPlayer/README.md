@@ -77,6 +77,7 @@ Die Visu-Erweiterung besteht aus einer Browser-Erweiterung für Chrome und Edge 
 - **Mini-Player:** Er erscheint, sobald du die Seite mit der Kachel verlässt und ein Titel geladen ist: Cover, daneben Titel und Interpret, darunter Zurück / Wiedergabe / Weiter. Endet die Wiedergabe bei Spotify (z. B. nach einer langen Pause) oder wird die Visu neu geladen, bleibt der zuletzt gespielte Titel pausiert stehen; erst beim Abmelden verschwindet er. Er lässt sich mit Finger oder Maus frei verschieben, der Browser merkt sich die Stelle. Ein Tipp aufs Cover führt zurück zur Seite mit der Kachel.
 - **Tipp aufs Cover:** Im Formular wählst du, ob er zur Seite mit der Kachel springt oder die Kachel maximiert öffnet. Maximiert geht ab Symcon 9.1; auf älteren Systemen springt er zur Seite.
 - **Minimieren:** Der Knopf rechts verkleinert den Mini-Player federnd auf das Cover am linken Fensterrand, mit Wiedergabe / Pause darauf. Eingeklappt bleibt nur die runde Kugel, zu einem Viertel hinter dem Fensterrand; in Chrome und Edge weicht die Visu dahinter um sie herum aus, als würde die Kugel sie verdrängen. Ein Tipp aufs Cover klappt ihn wieder auf. Auch das merkt sich der Browser. Ist im Betriebssystem „Bewegung reduzieren“ eingeschaltet, klappt er ohne Federn.
+- **Warp-Effekt:** In Chrome und Edge weicht die Visu hinter dem Mini-Player aus, aufgeklappt wie eingeklappt. Wer das nicht mag, schaltet im Formular „Warp-Effekt um den Mini-Player“ aus; es gilt nach dem Neuladen der Visualisierung.
 
 **Zu beachten**
 

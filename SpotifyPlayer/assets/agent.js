@@ -156,6 +156,7 @@
       key: 'spotify.' + C.instance,
       texts: C.texts,
       openObject: C.openObject || 0,
+      warp: C.warp !== false,
       tile: () => { const s = w[SLOT] || {}; return { at: s.tileAt || 0, page: s.tilePage || storedPage(), accent: s.accent || '' }; },
       send: command => {
         let playing = !!(shown && shown.playing);

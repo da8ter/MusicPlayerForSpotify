@@ -2,13 +2,14 @@
    Erscheint, wenn die Seite mit der Player-Kachel verlassen ist und ein Titel geladen ist; frei verschiebbar
    wie die Klebezettel, die Lage merkt sich der Browser je Instanz. Ein Tipp aufs Cover führt zurück zur
    Seite der Kachel. Die Datei ist in beiden Musik-Modulen gleich; agent.js ruft
-     window.SymconMiniPlayer({ key, texts, send, tile, openObject })
+     window.SymconMiniPlayer({ key, texts, send, tile, openObject, warp })
    auf und meldet den Zustand mit update({ playing, title, artist, cover, position?, duration?, at? }) (Millisekunden;
    at = Zeitpunkt der Position, fehlt er, gilt der Aufruf). Ohne Dauer bleibt die Zeitleiste verborgen.
    send(command) mit 'previous' | 'toggle' | 'next'; tile() liefert { at, page, accent } der zuletzt sichtbaren Kachel
    (accent = Akzentfarbe der Visu, die nur die Kachel kennt; der Mini-Player merkt sie sich im Browser).
    Meldet das Modul keinen Titel mehr (Spotify beendet eine lange Pause, Visu neu geladen), bleibt der zuletzt
-   gespielte Titel pausiert stehen; der Browser merkt ihn sich auch über das Neuladen. clear() beim Abmelden. */
+   gespielte Titel pausiert stehen; der Browser merkt ihn sich auch über das Neuladen. clear() beim Abmelden.
+   warp: false lässt den Verdrängungs-Ring weg (Einstellung der Instanz). */
 (function () {
   'use strict';
   if (window.SymconMiniPlayer) return;
@@ -201,7 +202,7 @@
        Ohne Unterstützung (Firefox, Safari) oder mit „weniger Bewegung“ kein Ring. */
     var RING = 30, PUSH = 32, SCALE = 2 * PUSH + 4, maps = {}, feImage = null, feFilter = null;
     function warp() {
-      if (!w.CSS || !CSS.supports('backdrop-filter', 'url(#x)') || (w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+      if (o.warp === false || !w.CSS || !CSS.supports('backdrop-filter', 'url(#x)') || (w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
       var svg = d.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('width', '0');
       svg.setAttribute('height', '0');
