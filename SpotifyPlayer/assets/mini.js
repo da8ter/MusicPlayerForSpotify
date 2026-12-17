@@ -1,11 +1,11 @@
 /* Mini-Player über der Visualisierung (nur mit der Browser-Erweiterung „Visu-Erweiterung für Symcon“).
    Erscheint, wenn die Seite mit der Player-Kachel verlassen ist und ein Titel geladen ist; frei verschiebbar
-   wie die Klebezettel, die Lage merkt sich der Browser je Instanz. Ein Tipp aufs Cover führt zurück zur
-   Seite der Kachel. Die Datei ist in beiden Musik-Modulen gleich; agent.js ruft
-     window.SymconMiniPlayer({ key, texts, send, tile, openObject, warp })
+   wie die Klebezettel, die Lage merkt sich der Browser je Instanz. Ein Tipp aufs Cover führt ab Symcon 9.1
+   zurück zur Kachel. Die Datei ist in beiden Musik-Modulen gleich; agent.js ruft
+     window.SymconMiniPlayer({ key, texts, send, tile, openObject, pages, warp })
    auf und meldet den Zustand mit update({ playing, title, artist, cover, position?, duration?, at? }) (Millisekunden;
    at = Zeitpunkt der Position, fehlt er, gilt der Aufruf). Ohne Dauer bleibt die Zeitleiste verborgen.
-   send(command) mit 'previous' | 'toggle' | 'next'; tile() liefert { at, page, accent } der zuletzt sichtbaren Kachel
+   send(command) mit 'previous' | 'toggle' | 'next'; tile() liefert { at, accent } der zuletzt sichtbaren Kachel
    (accent = Akzentfarbe der Visu, die nur die Kachel kennt; der Mini-Player merkt sie sich im Browser).
    Meldet das Modul keinen Titel mehr (Spotify beendet eine lange Pause, Visu neu geladen), bleibt der zuletzt
    gespielte Titel pausiert stehen; der Browser merkt ihn sich auch über das Neuladen. clear() beim Abmelden.
@@ -79,7 +79,7 @@
       var first = root.classList.contains('smp-on') ? box() : null;
       root.classList.add('smp-anim');
       root.classList.toggle('smp-min', on);
-      img.title = T(on ? 'Expand' : 'Open player');
+      img.title = on ? T('Expand') : coverTitle();
       place();
       bounce(first);
     }
@@ -134,7 +134,7 @@
         + '.smp.smp-min .smp-p{position:absolute;left:29px;top:50%;margin-top:-18px;background:rgba(0,0,0,.45)}.smp.smp-min .smp-c{box-shadow:0 6px 24px rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.2)}'
         // Der Player verdrängt den Hintergrund: Ring hinter ihm, der die Visu nach außen schiebt (siehe warp())
         + '.smp-warp{position:fixed;z-index:2147483000;display:none;pointer-events:none;-webkit-backdrop-filter:url(#smp-bulge);backdrop-filter:url(#smp-bulge)}'
-        + '.smp-c{flex:0 0 94px;width:94px;height:94px;border-radius:50%;background:#3a3a3c center/cover no-repeat;cursor:pointer}'
+        + '.smp-c{flex:0 0 94px;width:94px;height:94px;border-radius:50%;background:#3a3a3c center/cover no-repeat;cursor:pointer}.smp-flat:not(.smp-min) .smp-c{cursor:inherit}'
         + '.smp-t{flex:1;min-width:0}.smp-t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.smp-a{opacity:.72;font-size:13px;margin-top:2px}'
         + '.smp-b{flex:0 0 auto;width:36px;height:36px;border:0;border-radius:50%;background:none;color:inherit;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}'
         + '.smp-b:active{background:rgba(255,255,255,.15)}.smp-b svg{width:18px;height:18px}'
@@ -154,7 +154,8 @@
       root.setAttribute('data-symcon-mini', o.key);
       img = d.createElement('div');
       img.className = 'smp-c';
-      img.title = T('Open player');
+      img.title = coverTitle();
+      if (!(o.openObject > 0)) root.classList.add('smp-flat'); // aufgeklappt ist das Cover ohne Funktion, siehe openTile
       var text = d.createElement('div');
       text.className = 'smp-t';
       title = d.createElement('div');
@@ -343,18 +344,16 @@
       root.addEventListener('pointercancel', up);
     }
 
-    /* Tipp aufs Cover: o.openObject > 0 (nur ab Symcon 9.1, das Modul prüft die Version) öffnet die Kachel maximiert
-       über die Adresse #/<Visualisierung>/<Objekt>; die Visualisierung steht vorn in der aktuellen Adresse.
-       Sonst Sprung zur Seite der Kachel. */
+    /* Tipp aufs Cover über die Adresse #/<Visualisierung>/<Kategorie oder Objekt>, die es ab Symcon 9.1 gibt (davor
+       liefert das Modul openObject = 0, und das Cover ist nicht klickbar). o.pages nennt je Visualisierung die
+       Kategorie der Kachel (0 = Startseite); ohne Eintrag öffnet sich die Kachel maximiert. */
     function openTile() {
       var visu = /^#\/(\d+)(?:[\/?]|$)/.exec(w.location.hash);
-      if (o.openObject > 0 && visu) { w.location.hash = '#/' + visu[1] + '/' + o.openObject; return; }
-      var page = (o.tile() || {}).page;
-      if (typeof page !== 'string' || page.charAt(0) !== '/' || page.charAt(1) === '/') return;
-      var i = page.indexOf('#'), path = i < 0 ? page : page.slice(0, i);
-      if (path === w.location.pathname) w.location.hash = i < 0 ? '' : page.slice(i);
-      else w.location.assign(page);
+      if (!(o.openObject > 0) || !visu) return;
+      var page = (o.pages || {})[visu[1]];
+      w.location.hash = '#/' + visu[1] + (page === 0 ? '' : '/' + (page || o.openObject));
     }
+    function coverTitle() { return o.openObject > 0 ? T('Open player') : ''; }
 
     function show() {
       var tile = o.tile() || {};

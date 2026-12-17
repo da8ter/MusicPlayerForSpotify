@@ -16,6 +16,7 @@ declare(strict_types=1);
 trait MusicPlayerSpotifyDockTrait
 {
     private static string $VisuExtension = '{CB9C6C38-9B97-45CA-BFB5-EC7F936AF3FF}';
+    private static string $TileVisu = '{B5B875BB-9B76-45FD-4E67-2607E45B3AC4}';
     private static string $DockTx = '{A5B87602-1C34-4981-89A5-62A0735CB359}';
     private static string $DockRx = '{9E7FA1CF-55F3-418B-8C92-FF4BAAC93EFA}';
     /** Was ein Gerät auslösen darf: dieselben Wege wie die Kachel über requestAction. */
@@ -105,9 +106,10 @@ trait MusicPlayerSpotifyDockTrait
             'playerName'  => mb_substr(trim($this->ReadPropertyString('PlayerName')) ?: 'Symcon', 0, 60),
             'mini'        => $mini,
             'warp'        => $this->ReadPropertyBoolean('MiniPlayerWarp'),
-            // Tipp aufs Cover des Mini-Players: Kachel maximiert (diese Instanz) statt Sprung zur Seite. Die Adresse
-            // #/<Visu>/<Objekt> dafür gibt es erst ab Symcon 9.1, davor springt der Mini-Player zur Seite.
-            'openObject'  => $this->ReadPropertyInteger('MiniPlayerClick') === 1 && version_compare(IPS_GetKernelVersion(), '9.1', '>=') ? $this->InstanceID : 0,
+            // Tipp aufs Cover des Mini-Players über die Adresse #/<Visu>/<Kategorie oder Objekt>: gibt es erst ab Symcon 9.1,
+            // davor ist das Cover nicht klickbar. Ohne Seite für eine Visu öffnet sich die Kachel dort maximiert.
+            'openObject'  => version_compare(IPS_GetKernelVersion(), '9.1', '>=') ? $this->InstanceID : 0,
+            'pages'       => $this->ReadPropertyInteger('MiniPlayerClick') === 0 ? $this->TilePages() : [],
             'state'       => $this->DockStateMessage(),
             'texts'       => $texts,
         ];
@@ -116,6 +118,38 @@ trait MusicPlayerSpotifyDockTrait
         return file_get_contents($dir . 'sdkhost.js') . "\n"
             . ($mini ? file_get_contents($dir . 'mini.js') . "\n" : '')
             . str_replace('/*SPM_AGENT*/null', (string) json_encode($config, $flags), (string) file_get_contents($dir . 'agent.js'));
+    }
+
+    /**
+     * Wo die Kachel je Visualisierung liegt: Visualisierung => Kategorie (0 = Startseite), für den Tipp aufs Cover.
+     * Zuerst der Platz der Instanz selbst, dann Links auf sie; versteckte Plätze und solche außerhalb der
+     * Visualisierung zählen nicht.
+     * @return array<int, int>
+     */
+    private function TilePages(): array
+    {
+        $places = [$this->InstanceID];
+        foreach (IPS_GetLinkList() as $link) {
+            if (IPS_GetLink($link)['TargetID'] === $this->InstanceID) {
+                $places[] = $link;
+            }
+        }
+        $pages = [];
+        foreach (IPS_GetInstanceListByModuleID(self::$TileVisu) as $visu) {
+            $base = (int) IPS_GetProperty($visu, 'BaseID');
+            foreach ($places as $place) {
+                $id = $place;
+                while ($id !== $base && $id !== 0 && !IPS_GetObject($id)['ObjectIsHidden']) {
+                    $id = IPS_GetParent($id);
+                }
+                $page = IPS_GetParent($place);
+                if ($id === $base && ($page === $base || IPS_CategoryExists($page))) {
+                    $pages[$visu] = $page === $base ? 0 : $page;
+                    break;
+                }
+            }
+        }
+        return $pages;
     }
 
     private function DockEvent(mixed $Data): void

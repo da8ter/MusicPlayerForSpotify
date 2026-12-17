@@ -33,8 +33,6 @@
   }
   function send(ident, value) { if (ext) ext.send(C.instance, { a: ident, v: value }); }
   function tileVisible() { const s = w[SLOT]; return !!(s && s.tileAt && Date.now() - s.tileAt < 2500); }
-  // Seite der Kachel aus einem früheren Laden der Visualisierung (core.js merkt sie sich), falls sie seither nicht offen war
-  function storedPage() { try { return String(w.localStorage.getItem('symconSpotifyTilePage_' + C.instance) || ''); } catch (e) { return ''; } }
   function nameNow() {
     let stored = '';
     try { stored = String(w.localStorage.getItem(NAME_KEY) || '').trim(); } catch (e) { /* ohne Speicher */ }
@@ -156,8 +154,9 @@
       key: 'spotify.' + C.instance,
       texts: C.texts,
       openObject: C.openObject || 0,
+      pages: C.pages,
       warp: C.warp !== false,
-      tile: () => { const s = w[SLOT] || {}; return { at: s.tileAt || 0, page: s.tilePage || storedPage(), accent: s.accent || '' }; },
+      tile: () => { const s = w[SLOT] || {}; return { at: s.tileAt || 0, accent: s.accent || '' }; },
       send: command => {
         let playing = !!(shown && shown.playing);
         const handled = playLocal(command);

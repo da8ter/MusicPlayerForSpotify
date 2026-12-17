@@ -157,7 +157,7 @@
             "Play starts on the default device when no device is active at the moment (for example after a pause of several minutes or when the Sonos room played something else). Otherwise playback continues where it was.": "Play startet auf dem Standardgerät, wenn gerade kein Gerät aktiv ist (etwa nach einer Pause von einigen Minuten oder wenn der Sonos-Raum etwas anderes gespielt hat). Sonst geht die Wiedergabe dort weiter, wo sie war.",
             "Group": "Gruppe",
             "The leading room stays in the group": "Der führende Raum bleibt in der Gruppe",
-            "Tap on the cover of the mini player": "Tipp aufs Cover des Mini-Players",
+            "Tap on the cover of the mini player (Symcon 9.1 or later)": "Tipp aufs Cover des Mini-Players (ab Symcon 9.1)",
             "Go to the page with the tile": "Zur Seite mit der Kachel springen",
             "Show the tile maximized": "Kachel maximiert anzeigen",
             "Device selection of the tile: which devices it offers. The active device always stays visible; scripts and the default device are not affected.": "Geräteauswahl der Kachel: welche Geräte sie anbietet. Das gerade aktive Gerät bleibt immer sichtbar; Skripte und das Standardgerät sind nicht betroffen.",

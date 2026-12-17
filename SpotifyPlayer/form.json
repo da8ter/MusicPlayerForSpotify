@@ -37,7 +37,7 @@
         {
             "type": "Select",
             "name": "MiniPlayerClick",
-            "caption": "Tap on the cover of the mini player",
+            "caption": "Tap on the cover of the mini player (Symcon 9.1 or later)",
             "options": [
                 { "caption": "Go to the page with the tile", "value": 0 },
                 { "caption": "Show the tile maximized", "value": 1 }

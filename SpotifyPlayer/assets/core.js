@@ -523,12 +523,6 @@
       const s = slot();
       s.tileAt = Date.now(); // dazu die Akzentfarbe für die Zeitleiste des Mini-Players
       s.accent = getComputedStyle(document.documentElement).getPropertyValue('--accent-color').trim();
-      try {
-        const page = (win.location.pathname + win.location.hash).slice(0, 200);
-        // Auch im Speicher des Browsers: Nach dem Neuladen der Visualisierung kennt der Mini-Player die Seite der Kachel sonst nicht
-        if (page !== s.tilePage) win.localStorage.setItem('symconSpotifyTilePage_' + cfg.instance, page);
-        s.tilePage = page;
-      } catch (e) { /* egal */ }
     };
     markTile();
     setInterval(markTile, 1000);
