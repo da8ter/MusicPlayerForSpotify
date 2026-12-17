@@ -84,19 +84,23 @@
       bounce(first);
     }
     function box() { return { left: root.offsetLeft, top: root.offsetTop, width: root.offsetWidth }; }
-    /* Ein- und Ausklappen federnd: Lage und Breite schwingen über das Ziel hinaus und pendeln sich ein
-       (gedämpfte Schwingung, abgetastet). Ohne Web Animations oder mit „weniger Bewegung“ springt er wie bisher. */
+    /* Ein- und Ausklappen federnd und in einem leichten Bogen: Lage und Breite laufen aus der Ruhe an, schwingen über das
+       Ziel hinaus und pendeln sich ein (gedämpfte Schwingung, abgetastet). Der Bogen wächst mit der Strecke und geht nach
+       oben, am oberen Fensterrand nach unten. Ohne Web Animations oder mit „weniger Bewegung“ springt er wie bisher. */
     function bounce(first) {
       var calm = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!first || !root.animate || calm) { root.classList.remove('smp-anim'); placeWarp(); return; }
-      var last = box(), frames = [];
-      for (var i = 0; i <= 20; i++) {
-        // Lage schwingt weniger als die Breite und höchstens 12 px links über die Ziel-Lage hinaus
-        var t = i / 20, q = i === 20 ? 1 : 1 - Math.exp(-8 * t) * Math.cos(10 * t), p = i === 20 ? 1 : 1 - Math.exp(-6.5 * t) * Math.cos(12 * t);
-        frames.push({ left: Math.max(Math.min(first.left, last.left) - 12, first.left + (last.left - first.left) * q) + 'px', top: first.top + (last.top - first.top) * q + 'px', width: Math.max(40, first.width + (last.width - first.width) * p) + 'px' });
+      var last = box(), frames = [], N = 60, arc = Math.min(90, Math.abs(last.left - first.left) * 0.16);
+      if (Math.min(first.top, last.top) - arc < 4) arc = -arc;
+      function swing(t, z, f) { return t === 1 ? 1 : 1 - Math.exp(-z * t) * (Math.cos(f * t) + z / f * Math.sin(f * t)); }
+      for (var i = 0; i <= N; i++) {
+        // Lage schwingt höchstens 12 px links über die Ziel-Lage hinaus, die Breite nie unter die der Kugel (sonst wäre das Cover angeschnitten)
+        var q = swing(i / N, 6, 7.5), p = swing(i / N, 9, 10);
+        frames.push({ left: Math.max(Math.min(first.left, last.left) - 12, first.left + (last.left - first.left) * q) + 'px', top: first.top + (last.top - first.top) * q - arc * Math.sin(Math.PI * q) + 'px', width: Math.max(Math.min(first.width, last.width), first.width + (last.width - first.width) * p) + 'px' });
       }
-      var a = root.animate(frames, { duration: 650, easing: 'linear' });
+      var a = root.animate(frames, { duration: 900, easing: 'linear' });
       a.onfinish = a.oncancel = function () { root.classList.remove('smp-anim'); placeWarp(); };
+      (function follow() { placeWarp(); if (a.playState === 'running') w.requestAnimationFrame(follow); })(); // der Verdrängungs-Ring läuft mit
     }
 
     function icon(name, fallback) {
@@ -130,7 +134,7 @@
         + 'padding:0 14px 0 0;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff;-webkit-backdrop-filter:blur(14.4px) saturate(180%);backdrop-filter:blur(14.4px) saturate(180%);'
         + 'box-shadow:0 6px 24px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.10);text-shadow:0 1px 2px rgba(0,0,0,.35);font:14px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;transition:left .25s ease}'
         + '.smp.smp-on{display:flex}.smp.smp-drag{cursor:grabbing;transition:none}.smp.smp-anim{transition:none;overflow:hidden}'
-        + '.smp.smp-min{width:auto;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}.smp.smp-min>:not(.smp-c):not(.smp-p){display:none!important}'
+        + '.smp.smp-min{width:auto;padding:0;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}.smp.smp-min>:not(.smp-c):not(.smp-p){display:none!important}'
         + '.smp.smp-min .smp-p{position:absolute;left:29px;top:50%;margin-top:-18px;background:rgba(0,0,0,.45)}.smp.smp-min .smp-c{box-shadow:0 6px 24px rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.2)}'
         // Der Player verdrängt den Hintergrund: Ring hinter ihm, der die Visu nach außen schiebt (siehe warp())
         + '.smp-warp{position:fixed;z-index:2147483000;display:none;pointer-events:none}'
@@ -197,11 +201,13 @@
     }
 
     /* Verdrängungs-Ring: backdrop-filter mit SVG-Filter (feDisplacementMap), eingeklappt um die Kugel, aufgeklappt um
-       die Kapsel. Die Karte zeichnet ein Canvas je Größe einmal: Rot = x, Grün = y, 128 = keine Verschiebung; im Ring
+       die Kapsel. Die Karte zeichnet ein Canvas je Höhe einmal: Rot = x, Grün = y, 128 = keine Verschiebung; im Ring
        liest jeder Punkt näher an der Form (Kreis bzw. Kapsel = Strecke mit Radius), zum Außenrand hin immer weniger.
+       Sie besteht aus linkem Ende, dehnbarer Mitte und rechtem Ende: So folgt der Ring auch beim Federn jedem Bild,
+       ohne neu zu zeichnen.
        Das Ring-Element endet am Fensterrand (dahinter gäbe es nichts zu verschieben), die Karte rückt entsprechend.
        Ohne Unterstützung (Firefox, Safari) oder mit „weniger Bewegung“ kein Ring. */
-    var RING = 30, PUSH = 32, SCALE = 2 * PUSH + 4, maps = {}, feImage = null, feFilter = null;
+    var RING = 30, PUSH = 32, SCALE = 2 * PUSH + 4, mapHeight = 0, feImages = null, feFilter = null;
     function warp() {
       if (o.warp === false || !w.CSS || !CSS.supports('backdrop-filter', 'url(#x)') || (w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
       var svg = d.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -211,46 +217,52 @@
       svg.style.position = 'absolute';
       var id = 'smp-bulge-' + Math.random().toString(36).slice(2); // eigener Filter je Player: zwei mit gleicher ID nähmen beide den ersten
       svg.innerHTML = '<filter id="' + id + '" x="0" y="0" width="1" height="1" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">'
-        + '<feImage x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="m"/>'
+        + ['c', 'l', 'r'].map(function (n) { return '<feImage x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="' + n + '"/>'; }).join('')
+        + '<feMerge result="m"><feMergeNode in="c"/><feMergeNode in="l"/><feMergeNode in="r"/></feMerge>'
         + '<feDisplacementMap in="SourceGraphic" in2="m" scale="' + SCALE + '" xChannelSelector="R" yChannelSelector="G"/></filter>';
       d.body.appendChild(svg);
       feFilter = svg.querySelector('filter');
-      feImage = svg.querySelector('feImage');
+      feImages = svg.querySelectorAll('feImage');
       bulge = d.createElement('div');
       bulge.className = 'smp-warp';
       bulge.style.backdropFilter = 'url(#' + id + ')';
       d.body.appendChild(bulge);
       root.addEventListener('transitionend', placeWarp);
     }
-    function bulgeMap(bw, bh) {
-      var key = bw + 'x' + bh;
-      if (maps[key]) return maps[key];
-      var W = bw + 2 * RING, H = bh + 2 * RING, rc = bh / 2, half = Math.max(0, bw / 2 - rc), c = d.createElement('canvas'), g = c.getContext('2d');
+    /* Ein Stück der Karte, width breit und 2 * half hoch; from = Abstand der linken Kante zur Mitte des Halbkreises, null = Mitte der Kapsel. */
+    function bulgeMap(width, half, from) {
+      var c = d.createElement('canvas'), g = c.getContext('2d'), rc = half - RING;
       if (!g) return '';
-      c.width = W;
-      c.height = H;
-      var map = g.createImageData(W, H);
-      for (var y = 0; y < H; y++) {
-        for (var x = 0; x < W; x++) {
-          var px = x + 0.5 - W / 2, dx = px - clamp(px, -half, half), dy = y + 0.5 - H / 2, r = Math.sqrt(dx * dx + dy * dy), ox = 0, oy = 0;
-          if (r < rc + RING) { var t = Math.max(0, (r - rc) / RING), k = -PUSH * (1 - t) * (1 - t) / Math.max(r, 1); ox = dx * k; oy = dy * k; }
-          var i = (y * W + x) * 4;
+      c.width = width;
+      c.height = 2 * half;
+      var map = g.createImageData(width, 2 * half);
+      for (var y = 0; y < 2 * half; y++) {
+        for (var x = 0; x < width; x++) {
+          var dx = from === null ? 0 : from + x + 0.5, dy = y + 0.5 - half, r = Math.sqrt(dx * dx + dy * dy), ox = 0, oy = 0;
+          if (r < half) { var t = Math.max(0, (r - rc) / RING), k = -PUSH * (1 - t) * (1 - t) / Math.max(r, 1); ox = dx * k; oy = dy * k; }
+          var i = (y * width + x) * 4;
           map.data[i] = Math.round(128 + ox / SCALE * 255); map.data[i + 1] = Math.round(128 + oy / SCALE * 255); map.data[i + 2] = 128; map.data[i + 3] = 255;
         }
       }
       g.putImageData(map, 0, 0);
-      maps = {}; // nur die aktuelle Größe behalten
-      return (maps[key] = c.toDataURL());
+      return c.toDataURL();
     }
     function attr(el, name, value) { value = String(value); if (el.getAttribute(name) !== value) el.setAttribute(name, value); }
-    /* Ring nur, solange der Player sichtbar und in Ruhe ist (beim Federn ausgeblendet); folgt ihm beim Verschieben. */
+    /* Ring nur, solange der Player sichtbar ist; folgt ihm beim Verschieben und beim Federn. */
     function placeWarp() {
       if (!bulge) return;
-      var on = root.classList.contains('smp-on') && !root.classList.contains('smp-anim');
-      var bw = root.offsetWidth, bh = root.offsetHeight, href = on && bw && bh ? bulgeMap(bw, bh) : '';
-      bulge.style.display = href ? 'block' : 'none';
-      if (!href) return;
-      var x0 = root.offsetLeft - RING, y0 = root.offsetTop - RING, W = bw + 2 * RING, H = bh + 2 * RING;
+      // Minimiert ist nur die Kugel zu sehen, auch solange der Kasten beim Federn noch breiter ist
+      var bh = root.offsetHeight, bw = small ? bh : root.offsetWidth, on = root.classList.contains('smp-on') && bw > 0 && bh > 0;
+      bulge.style.display = on ? 'block' : 'none';
+      if (!on) return;
+      var half = Math.ceil(bh / 2) + RING, H = 2 * half, W = Math.max(bw + 2 * RING, H);
+      if (mapHeight !== H) {
+        mapHeight = H;
+        attr(feImages[0], 'href', bulgeMap(1, half, null));
+        attr(feImages[1], 'href', bulgeMap(half, half, -half));
+        attr(feImages[2], 'href', bulgeMap(half, half, 0));
+      }
+      var x0 = Math.round(root.offsetLeft + (bw - W) / 2), y0 = Math.round(root.offsetTop + bh / 2) - half;
       var left = Math.max(0, x0), top = Math.max(0, y0), width = Math.max(1, Math.min(w.innerWidth, x0 + W) - left), height = Math.max(1, Math.min(w.innerHeight, y0 + H) - top);
       bulge.style.left = left + 'px';
       bulge.style.top = top + 'px';
@@ -258,11 +270,13 @@
       bulge.style.height = height + 'px';
       attr(feFilter, 'width', width);
       attr(feFilter, 'height', height);
-      attr(feImage, 'x', x0 - left);
-      attr(feImage, 'y', y0 - top);
-      attr(feImage, 'width', W);
-      attr(feImage, 'height', H);
-      attr(feImage, 'href', href);
+      // Die Mitte reicht 2 px unter die Enden, damit an den Nähten keine Lücke entsteht
+      [[half - 2, W - H + 4], [0, half], [W - half, half]].forEach(function (part, i) {
+        attr(feImages[i], 'x', x0 - left + part[0]);
+        attr(feImages[i], 'y', y0 - top);
+        attr(feImages[i], 'width', part[1]);
+        attr(feImages[i], 'height', H);
+      });
     }
 
     function paintPlay() {
