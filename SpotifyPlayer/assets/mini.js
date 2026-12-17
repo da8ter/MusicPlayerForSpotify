@@ -133,7 +133,7 @@
         + '.smp.smp-min{width:auto;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}.smp.smp-min>:not(.smp-c):not(.smp-p){display:none!important}'
         + '.smp.smp-min .smp-p{position:absolute;left:29px;top:50%;margin-top:-18px;background:rgba(0,0,0,.45)}.smp.smp-min .smp-c{box-shadow:0 6px 24px rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.2)}'
         // Der Player verdrängt den Hintergrund: Ring hinter ihm, der die Visu nach außen schiebt (siehe warp())
-        + '.smp-warp{position:fixed;z-index:2147483000;display:none;pointer-events:none;-webkit-backdrop-filter:url(#smp-bulge);backdrop-filter:url(#smp-bulge)}'
+        + '.smp-warp{position:fixed;z-index:2147483000;display:none;pointer-events:none}'
         + '.smp-c{flex:0 0 94px;width:94px;height:94px;border-radius:50%;background:#3a3a3c center/cover no-repeat;cursor:pointer}.smp-flat:not(.smp-min) .smp-c{cursor:inherit}'
         + '.smp-t{flex:1;min-width:0}.smp-t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.smp-a{opacity:.72;font-size:13px;margin-top:2px}'
         + '.smp-b{flex:0 0 auto;width:36px;height:36px;border:0;border-radius:50%;background:none;color:inherit;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}'
@@ -209,7 +209,8 @@
       svg.setAttribute('height', '0');
       svg.setAttribute('aria-hidden', 'true');
       svg.style.position = 'absolute';
-      svg.innerHTML = '<filter id="smp-bulge" x="0" y="0" width="1" height="1" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">'
+      var id = 'smp-bulge-' + Math.random().toString(36).slice(2); // eigener Filter je Player: zwei mit gleicher ID nähmen beide den ersten
+      svg.innerHTML = '<filter id="' + id + '" x="0" y="0" width="1" height="1" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">'
         + '<feImage x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="m"/>'
         + '<feDisplacementMap in="SourceGraphic" in2="m" scale="' + SCALE + '" xChannelSelector="R" yChannelSelector="G"/></filter>';
       d.body.appendChild(svg);
@@ -217,6 +218,7 @@
       feImage = svg.querySelector('feImage');
       bulge = d.createElement('div');
       bulge.className = 'smp-warp';
+      bulge.style.backdropFilter = 'url(#' + id + ')';
       d.body.appendChild(bulge);
       root.addEventListener('transitionend', placeWarp);
     }
