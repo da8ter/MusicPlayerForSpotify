@@ -324,7 +324,10 @@
     const hint = skeleton(kind);
     panel.setAttribute('aria-busy', 'true');
     panel.appendChild(hint);
-    try { await fn(() => view === shown); } catch (e) { if (view === shown) panel.insertAdjacentHTML('beforeend', '<p class="empty">' + esc(T('No results')) + '</p>'); }
+    try { await fn(() => view === shown); } catch (e) {
+      // 429: Spotify bremst alle Installationen gemeinsam; dann sagen, dass es gleich wieder geht
+      if (view === shown) panel.insertAdjacentHTML('beforeend', '<p class="empty">' + esc(T(e && e.status === 429 ? 'Spotify is busy right now. Please try again in a moment.' : 'No results')) + '</p>');
+    }
     hint.remove();
     panel.removeAttribute('aria-busy');
   }

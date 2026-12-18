@@ -8,6 +8,8 @@
   // Lesende Abfragen 5 Minuten vorhalten, höchstens so viele Einträge (Wandpanels laufen tagelang)
   const CACHE_TTL = 5 * 60 * 1000;
   const CACHE_MAX = 150;
+  // Abgelaufene Einträge bleiben so lange als Rückfall, falls Spotify gerade bremst (429)
+  const CACHE_STALE = 60 * 60 * 1000;
 
   window.AMPWebApi = function (ctx) {
     const { cfg, T, slot, action, debug, emit } = ctx;
@@ -104,11 +106,11 @@
         if (!prefix || path.indexOf(prefix) === 0) delete c[key];
       });
     }
-    // Abgelaufene Einträge verwerfen; sind es dann noch zu viele, die ältesten
+    // Sehr alte Einträge verwerfen; sind es dann noch zu viele, die ältesten
     function pruneCache(c) {
       const now = Date.now();
       const keys = Object.keys(c);
-      keys.forEach(key => { if (now - c[key].time >= CACHE_TTL) delete c[key]; });
+      keys.forEach(key => { if (now - c[key].time >= CACHE_STALE) delete c[key]; });
       const left = Object.keys(c);
       if (left.length < CACHE_MAX) return;
       left.sort((a, b) => c[a].time - c[b].time).slice(0, left.length - CACHE_MAX + 1).forEach(key => { delete c[key]; });
@@ -117,7 +119,12 @@
       const key = path + '?' + JSON.stringify(params || {});
       const hit = cache()[key];
       if (hit && Date.now() - hit.time < CACHE_TTL) return JSON.parse(hit.json);
-      const data = await call('GET', path, params);
+      let data;
+      try { data = await call('GET', path, params); } catch (e) {
+        // Pause wegen 429: lieber den älteren Stand zeigen als „Keine Ergebnisse“
+        if (e.status === 429 && hit) return JSON.parse(hit.json);
+        throw e;
+      }
       const c = cache();
       pruneCache(c);
       const entry = new (ctx.win().Object)();
