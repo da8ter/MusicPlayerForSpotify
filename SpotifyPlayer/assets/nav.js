@@ -34,16 +34,25 @@
     // Ein einziger Bereich: die Leiste wäre ein Knopf ohne Wahl. Dann fällt sie weg.
     document.documentElement.classList.toggle('no-tabs', items.length <= 1);
     fit();
+    markKeep();
   }
 
   // Bedarf = breitester Knopf mal Anzahl (die Knöpfe sind gleich breit, flex: 1) plus Polster und
-  // Rand der Leiste. Die Leiste bekommt ihn als Breite; Mindest- und Höchstmaß (CSS) deckeln ihn,
-  // und ob er passte, sagt die Breite, die dabei herauskam.
+  // Rand der Leiste. Die Leiste bekommt ihn als Breite (--nav-w am Dock, layout.css), gedeckelt auf
+  // mindestens die halbe und höchstens 560 px bzw. den Platz neben der Suche; er passt, wenn er darunter bleibt.
+  // Gerechnet statt am Element gemessen, denn während des Aus- und Einklappens gleitet die Breite noch.
+  let fitDirty = false;
   function fit() {
     const bar = nav();
     const more = document.getElementById('tab-mehr');
-    // Eingeklappt gibt es nichts zu messen; beim Ausklappen misst setMin() neu
-    if (!bar || !more || document.documentElement.classList.contains('no-tabs') || document.documentElement.classList.contains('tabs-min')) return;
+    if (!bar || !more || document.documentElement.classList.contains('no-tabs')) return;
+    // Eingeklappt gibt es nichts zu messen; beim Ausklappen misst setMin() nach
+    if (document.documentElement.classList.contains('tabs-min')) { fitDirty = true; return; }
+    const dock = bar.parentElement;
+    const search = document.getElementById('tabSearch');
+    const avail = dock.clientWidth - (search ? search.offsetWidth : 0) - (parseFloat(getComputedStyle(dock).columnGap) || 0);
+    const minW = Math.min(window.innerWidth / 2, avail);
+    const maxW = Math.min(560, avail);
     const buttons = Array.from(bar.querySelectorAll('button')).filter(b => b !== more);
     bar.classList.remove('nur-symbole');
     buttons.forEach(b => b.classList.remove('ueberlauf'));
@@ -62,8 +71,9 @@
       // Luft je Knopf: 8px zwischen Wörtern; nur Symbole brauchen mehr, sonst stehen sie wie eine Kette.
       const air = bar.classList.contains('nur-symbole') ? 23 : 8;
       const need = Math.ceil(visible.length * (widest + air) + frame);
-      bar.style.width = need + 'px';
-      return bar.offsetWidth >= need - 0.5;
+      const width = Math.max(minW, Math.min(maxW, need));
+      dock.style.setProperty('--nav-w', width + 'px');
+      return width >= need - 0.5;
     };
     if (fits()) { markMore(); return; }
     bar.classList.add('nur-symbole');
@@ -73,6 +83,16 @@
     // Von rechts her – aber mindestens ein Knopf bleibt neben „Mehr“ stehen.
     while (shown.length > 1 && !fits()) shown.pop().classList.add('ueberlauf');
     markMore();
+  }
+
+  // Eingeklappt bleibt ein Knopf im Kreis: der aktive, sonst „Mehr“ (aktiver Bereich verborgen), sonst der erste
+  function markKeep() {
+    const bar = nav();
+    if (!bar) return;
+    const buttons = Array.from(bar.querySelectorAll('button'));
+    const shown = b => !b.classList.contains('ueberlauf') && b.style.display !== 'none';
+    const keep = buttons.find(b => b.classList.contains('active') && shown(b)) || buttons.find(shown);
+    buttons.forEach(b => b.classList.toggle('keep', b === keep));
   }
 
   function markMore() {
@@ -170,23 +190,46 @@
   // html.tabs-min). Nach oben blättern oder ein Tipp auf den Kreis klappt wieder aus. Niedrige Kacheln
   // beginnen eingeklappt, damit vom Inhalt mehr zu sehen ist. Breit (Seitenleiste) ohne Wirkung. ──
   const SHORT = 560;
-  function setMin(on) {
+  // Erst blendet der Inhalt des Mini-Players aus (120 ms), dann wechselt sein Raster und er blendet wieder ein;
+  // Leiste, Suche, Kapsel und Cover gleiten derweil über die CSS-Übergänge (layout.css).
+  const FADE = 120;
+  let morphTimer = 0;
+  function setMin(on, instant) {
     const root = document.documentElement;
     if (root.classList.contains('tabs-min') === on) return;
+    if (on) markKeep();
     root.classList.toggle('tabs-min', on);
-    if (!on) { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fit); }
+    clearTimeout(morphTimer);
+    const still = instant || root.classList.contains('wide') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) {
+      root.classList.remove('mini-fade');
+      root.classList.toggle('mini-row', on);
+    } else {
+      root.classList.add('mini-fade');
+      morphTimer = setTimeout(() => {
+        root.classList.toggle('mini-row', on);
+        root.classList.remove('mini-fade');
+      }, FADE);
+    }
+    // Hat sich die Größe eingeklappt geändert, misst die Leiste nach, wenn sie fertig ausgeklappt ist
+    if (!on && fitDirty) { fitDirty = false; setTimeout(() => { if (!root.classList.contains('tabs-min')) fit(); }, still ? 0 : 320); }
   }
+  // Richtung zählt erst ab 24 px am Stück; Werte außerhalb des Bereichs (Nachfedern unter iOS) zählen nicht
   function collapseOnScroll(panel) {
-    let last = panel.scrollTop;
+    const span = () => Math.max(0, panel.scrollHeight - panel.clientHeight);
+    const pos = () => Math.min(Math.max(panel.scrollTop, 0), span());
+    let last = pos(), anchor = last, dir = 0;
     let short = window.innerHeight < SHORT;
-    setMin(short);
+    setMin(short, true);
     panel.addEventListener('scroll', () => {
-      const top = panel.scrollTop;
+      const top = pos();
       const delta = top - last;
-      if (Math.abs(delta) < 8) return;
       last = top;
-      if (delta > 0 && top > 40) setMin(true);
-      else if (delta < 0) setMin(false);
+      if (!delta) return;
+      const d = delta > 0 ? 1 : -1;
+      if (d !== dir) { dir = d; anchor = top - delta; }
+      if (d > 0 && top - anchor >= 24 && top > 40) setMin(true);
+      else if (d < 0 && anchor - top >= 24) setMin(false);
     }, { passive: true });
     window.addEventListener('resize', () => {
       if ((window.innerHeight < SHORT) !== short) { short = !short; setMin(short); }

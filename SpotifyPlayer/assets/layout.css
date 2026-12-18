@@ -6,7 +6,8 @@
   --nav-h: 68px;
   --tab-gap: 10px;
   --mini-h: 96px;
-  --mini-space: calc(var(--mini-h) + 10px);
+  --mini-full: 96px;
+  --mini-space: calc(var(--mini-full) + 10px);
   --side-w: 230px;
   /* Polster unter dem Inhalt, damit die letzte Zeile über Reitern und Mini-Player erreichbar bleibt */
   --tab-clear: calc(var(--nav-h) + var(--tab-gap) * 2 + var(--marginbottom, 12px) + var(--mini-space));
@@ -60,7 +61,7 @@ html.wide .sidebar {
   position: fixed; z-index: 4;
   left: var(--marginside, 12px); right: calc(var(--sb-pad) * 2 + var(--sbw));
   bottom: calc(var(--tab-gap) + var(--marginbottom, 12px));
-  display: flex; justify-content: center; align-items: center; gap: var(--tab-gap);
+  height: var(--nav-h); gap: var(--tab-gap);
   pointer-events: none;
 }
 .tabdock > * { pointer-events: auto; }
@@ -72,14 +73,14 @@ html.wide .tabdock { display: none; }
   -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: 0 6px 24px rgba(0, 0, 0, .18), 0 1px 2px rgba(0, 0, 0, .10);
 }
+/* Leiste und Suche als Gruppe mittig; die Breite der Leiste (--nav-w) misst nav.js */
 .tabnav {
+  position: absolute; top: 0; overflow: hidden;
+  left: calc((100% - var(--nav-w, 50%) - var(--tab-gap) - var(--nav-h)) / 2); width: var(--nav-w, 50%);
   height: var(--nav-h); display: flex; padding: 8px 16px; border-radius: 999px;
-  width: fit-content;
-  min-width: min(50vw, calc(100% - var(--nav-h) - var(--tab-gap)));
-  max-width: min(560px, calc(100% - var(--nav-h) - var(--tab-gap)));
 }
 .tabnav button {
-  flex: 1; min-width: 0; position: relative;
+  flex: 1 1 0px; min-width: 0; position: relative; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   font-size: 10px; color: var(--muted); padding-top: 4px;
 }
@@ -90,7 +91,7 @@ html.wide .tabdock { display: none; }
 .tabnav.nur-symbole button > span { display: none; }
 .tabnav.nur-symbole button { gap: 0; }
 .tabnav button.ueberlauf { display: none; }
-.tab-search { flex: none; width: var(--nav-h); height: var(--nav-h); border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+.tab-search { position: absolute; top: 0; left: calc((100% + var(--nav-w, 50%) + var(--tab-gap) - var(--nav-h)) / 2); width: var(--nav-h); height: var(--nav-h); border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
 .tab-search .tab-icon { width: 22px; height: 22px; }
 .tab-search.active { color: var(--accent); }
 /* Schmal: Geräteauswahl fest oben rechts (breit steht sie unten in der Seitenleiste) */
@@ -106,35 +107,51 @@ html:not(.wide) .page-title, html:not(.wide) .album-head .hero { padding-right: 
 @container (max-width: 480px) { html:not(.wide) .album-head .hero { padding-right: 0; } }
 
 /* ── Eingeklappt (nav.js, beim Blättern nach unten): Leiste als Kreis mit dem aktiven Bereich links,
-   Suche rechts, der Mini-Player dazwischen in derselben Zeile und so hoch wie die Leiste ── */
-.tabnav { transition: width .3s ease, min-width .3s ease, max-width .3s ease, padding .3s ease; }
-.mini { transition: left .3s ease, right .3s ease, bottom .3s ease, height .3s ease; }
+   Suche rechts, der Mini-Player dazwischen in derselben Zeile und so hoch wie die Leiste.
+   Alles, was sich bewegt, steht als Länge da (left, width, flex-basis), damit es gleitet statt springt.
+   Das Polster unter der Liste bleibt gleich, sonst rückt sie am Ende und die Leiste klappt wieder aus.
+   Der Inhalt des Mini-Players wechselt sein Raster unsichtbar (mini-fade, dann mini-row, nav.js).
+   Mini-Player und Leiste liegen nur 10 px übereinander und dürfen sich nie überdecken: Beim Einklappen
+   schrumpft erst die Leiste und dann sinkt der Mini-Player in die Zeile, beim Ausklappen steigt er erst
+   und dann wächst die Leiste (Verzögerungen je Richtung; es gilt der Übergang des Zielzustands). ── */
+.tabnav, .tab-search { transition: left .18s ease .12s, width .18s ease .12s, padding .18s ease .12s; }
+/* Die übrigen Reiter blenden schneller aus, als sie schrumpfen, und erst ein, wenn die Leiste fast offen ist */
+.tabnav button { transition: flex-grow .18s ease .12s, flex-basis .18s ease .12s, opacity .12s ease .2s, padding .18s ease .12s, gap .18s ease .12s; }
+.tabnav button > span { max-height: 1.4em; transition: max-height .18s ease .12s, opacity .12s ease .2s; }
+.mini { transition: left .22s ease .08s, right .22s ease .08s, bottom .15s ease, height .3s ease; }
 .mini-cover { transition: width .3s ease, height .3s ease; }
-html.tabs-min:not(.wide) { --mini-h: var(--nav-h); --mini-space: 0px; }
-html.tabs-min:not(.wide) .tabdock { justify-content: space-between; }
-html.tabs-min:not(.wide) .tabnav { width: var(--nav-h) !important; min-width: 0; max-width: var(--nav-h); padding: 0; flex: none; }
-html.tabs-min:not(.wide) .tabnav button:not(.active),
-html.tabs-min:not(.wide) .tabnav button.active.ueberlauf { display: none; }
-html.tabs-min:not(.wide) .tabnav:not(:has(button.active:not(.ueberlauf))) button:first-child { display: flex; color: var(--muted); }
-html.tabs-min:not(.wide) .tabnav button > span { display: none; }
+html.tabs-min:not(.wide) .tabnav, html.tabs-min:not(.wide) .tab-search,
+html.tabs-min:not(.wide) .tabnav button, html.tabs-min:not(.wide) .tabnav button > span { transition-delay: 0s; }
+.mini-btn, .mini-time { transition: opacity .12s ease; }
+html.mini-fade .mini > :not(.mini-cover) { opacity: 0; }
+html.tabs-min:not(.wide) .tabnav { left: 0; width: var(--nav-h); padding: 0; }
+html.tabs-min:not(.wide) .tab-search { left: calc(100% - var(--nav-h)); }
 html.tabs-min:not(.wide) .tabnav button { padding-top: 0; gap: 0; }
+html.tabs-min:not(.wide) .tabnav button:not(.keep) { flex: 0 0 0px; opacity: 0; pointer-events: none; }
+html.tabs-min:not(.wide) .tabnav button > span { max-height: 0; opacity: 0; }
 html.tabs-min:not(.wide) .mini {
+  --mini-h: var(--nav-h);
+  transition: left .24s ease, right .24s ease, bottom .15s ease .15s, height .3s ease;
   left: calc(var(--marginside, 12px) + var(--nav-h) + var(--tab-gap));
   right: calc(var(--sb-pad) * 2 + var(--sbw) + var(--nav-h) + var(--tab-gap));
   bottom: calc(var(--tab-gap) + var(--marginbottom, 12px));
-  max-width: none; padding-right: 8px;
-  grid-template-columns: calc(var(--mini-h) + 6px) minmax(0, 1fr) auto auto; grid-template-rows: 1fr;
+}
+html.mini-row:not(.wide) .mini {
+  padding-right: 8px;
+  grid-template-columns: calc(var(--nav-h) + 8px) minmax(0, 1fr) auto auto; grid-template-rows: 1fr;
   grid-template-areas: "c t pl nx"; column-gap: 2px;
 }
-html.tabs-min:not(.wide) .mini-txt { align-self: center; padding: 0 0 4px; }
-html.tabs-min:not(.wide) .mini-txt b { font-size: 14px; }
-html.tabs-min:not(.wide) .mini-txt small { font-size: 12px; margin-top: 0; }
-html.tabs-min:not(.wide) .mini-btn { align-self: center; margin-top: -2px; }
-html.tabs-min:not(.wide) #miniPrev { display: none; }
-html.tabs-min:not(.wide) .mini-time { right: 16px; bottom: 6px; left: calc(var(--mini-h) + 8px); }
+html.mini-row:not(.wide) .mini-txt { align-self: center; padding: 0 0 4px; }
+html.mini-row:not(.wide) .mini-txt b { font-size: 14px; }
+html.mini-row:not(.wide) .mini-txt small { font-size: 12px; margin-top: 0; }
+html.mini-row:not(.wide) .mini-btn { align-self: center; margin-top: -2px; }
+html.mini-row:not(.wide) #miniPrev { display: none; }
+html.mini-row:not(.wide) .mini-time { right: 16px; bottom: 6px; left: calc(var(--nav-h) + 8px); }
 /* Schmal eingeklappt: nur Cover, Titel und Abspielen, sonst bleibt für den Titel kein Platz */
-@media (max-width: 440px) { html.tabs-min:not(.wide) #miniNext { display: none; } }
-@media (prefers-reduced-motion: reduce) { .tabnav, .mini, .mini-cover { transition: none; } }
+@media (max-width: 440px) { html.mini-row:not(.wide) #miniNext { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .tabnav, .tab-search, .tabnav button, .tabnav button > span, .mini, .mini-cover, .mini-btn, .mini-time { transition: none !important; }
+}
 
 /* ── Mini-Player: über den Reitern (schmal) bzw. unten im Inhalt (breit) ── */
 .mini {
@@ -144,16 +161,23 @@ html.tabs-min:not(.wide) .mini-time { right: 16px; bottom: 6px; left: calc(var(-
   max-width: 408px; margin: 0 auto;
   height: var(--mini-h); padding: 0 14px 0 0; border-radius: 999px; cursor: pointer;
   /* wie der Mini-Player über der Visu (mini.js): Cover ohne Abstand links über zwei Zeilen, oben Titel, darunter die Knöpfe */
-  display: grid; grid-template-columns: calc(var(--mini-h) + 8px) repeat(3, 1fr); grid-template-rows: 1fr 1fr;
+  display: grid; grid-template-columns: calc(var(--mini-full) + 8px) repeat(3, 1fr); grid-template-rows: 1fr 1fr;
   grid-template-areas: "c t t t" "c pv pl nx"; column-gap: 4px; row-gap: 2px; align-items: center;
+}
+/* Schmal: mittig höchstens 408 breit, als Abstand links und rechts statt max-width, damit das Einklappen gleitet */
+html:not(.wide) .mini {
+  --mini-side: max(0px, (100vw - var(--marginside, 12px) - var(--sb-pad) * 2 - var(--sbw) - 408px) / 2);
+  max-width: none; margin: 0;
+  left: calc(var(--marginside, 12px) + var(--mini-side));
+  right: calc(var(--sb-pad) * 2 + var(--sbw) + var(--mini-side));
 }
 /* Wischen (player.js): waagerecht Weiter/Zurück, nach oben „Läuft gerade“ */
 .mini { touch-action: none; user-select: none; -webkit-user-select: none; }
-.mini-txt { transition: transform .25s ease; }
+.mini-txt { transition: transform .25s ease, opacity .12s ease; }
 html.wide .mini { left: calc(var(--marginside, 12px) + var(--side-w) + 16px); bottom: calc(var(--tab-gap) + var(--marginbottom, 12px)); max-width: 408px; }
 html.no-mini .mini { display: none; }
 /* Zeitleiste des laufenden Titels: dünn am unteren Rand der Kapsel, beginnt bündig mit dem Titel (Cover + Abstand 10 + Spaltenabstand 4) */
-.mini-time { position: absolute; left: calc(var(--mini-h) + 12px); right: 48px; bottom: 5px; height: 3px; border-radius: 2px; overflow: hidden; pointer-events: none; background: color-mix(in srgb, currentColor 18%, transparent); }
+.mini-time { position: absolute; left: calc(var(--mini-full) + 12px); right: 48px; bottom: 5px; height: 3px; border-radius: 2px; overflow: hidden; pointer-events: none; background: color-mix(in srgb, currentColor 18%, transparent); }
 .mini-time i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 1s linear; }
 .mini-cover { grid-area: c; width: calc(var(--mini-h) - 2px); height: calc(var(--mini-h) - 2px); border-radius: 50%; background: var(--surface) center / cover no-repeat; }
 .mini-txt { grid-area: t; align-self: end; padding-top: 2px; min-width: 0; display: flex; flex-direction: column; }
