@@ -19,9 +19,7 @@
     albums: 'Albums', songs: 'Liked Songs', recent: 'Recently played', favorites: 'Favorites',
   };
   let view = 'home';
-  let viewBeforeSearch = 'home';
   let wide = null;
-  let searchTimer = 0;
   let noticeTimer = 0;
 
   // Ränder der Visualisierung (Kachelname, Vollbild-Symbol) aus der iframe-Adresse
@@ -367,46 +365,6 @@
     more();
   }
 
-  // ── Suchen: schmal ein eigener Reiter mit Feld über dem Inhalt, breit das Feld oben in der Seitenleiste ──
-  function showSearch() {
-    page('');
-    search();
-  }
-  function bindSearch() {
-    $('q').onkeydown = e => { if (e.key === 'Escape') { $('q').value = ''; $('q').oninput(); $('q').blur(); } };
-    $('q').placeholder = T('Search Spotify');
-    $('q').oninput = () => {
-      clearTimeout(searchTimer);
-      if ($('q').value.trim().length >= 2) {
-        if (view !== 'search') { viewBeforeSearch = view; showView('search'); }
-        // Ein aus der Suche geöffnetes Album verlassen, sonst landen die Treffer unter der Trackliste
-        else if ($('panel').classList.contains('detail')) page('');
-        searchTimer = setTimeout(search, 400);
-      } else if (view === 'search') {
-        if (wide) showView(viewBeforeSearch);
-        else showSearch();
-      }
-    };
-  }
-
-  function search() {
-    const term = $('q').value.trim();
-    Array.from($('panel').querySelectorAll('.results')).forEach(el => el.remove());
-    if (term.length < 2) return;
-    const results = document.createElement('div');
-    results.className = 'results';
-    $('panel').appendChild(results);
-    load(async current => {
-      const data = await AMP.api('/v1/search', { q: term, type: 'artist,track,album,playlist', limit: 8 });
-      if (!current() || $('q').value.trim() !== term) return;
-      let any = false;
-      [['artists', T('Artists')], ['tracks', T('Songs')], ['albums', T('Albums')], ['playlists', T('Playlists')]].forEach(([key, label]) => {
-        any = section(label, data[key] && data[key].items, 'list', results) || any;
-      });
-      if (!any) renderList([], T('No results'), results);
-    }, 'rows');
-  }
-
   // ── Navigation ──
   function activeKey() {
     if (wide) return view;
@@ -464,7 +422,7 @@
     setBackdrop(null);
     document.documentElement.classList.toggle('searching', key === 'search');
     buildNav();
-    if (key === 'search') { showSearch(); return; }
+    if (key === 'search') { window.AMPSearch.show(); return; }
     if (key.indexOf('pl:') === 0) {
       page('');
       if (playlistResources[key]) window.AMPDetails.showCollection(playlistResources[key], { root: true });
@@ -486,6 +444,8 @@
     wide = isWide;
     document.documentElement.classList.toggle('wide', wide);
     (wide ? $('sideSearch') : $('topSearch')).appendChild($('searchWrap'));
+    // Breit ist das Feld schmal: kurzer Platzhalter, sonst ist er abgeschnitten
+    $('q').placeholder = T(wide ? 'Search' : 'Search Spotify');
     if (document.body.classList.contains('ready')) buildNav();
   }
   window.addEventListener('resize', layout);
@@ -526,6 +486,7 @@
   window.AMPUI = {
     $, T, esc, fmt, notice, renderList, renderCards, section, toItem, refOf, imagesOf, subOf, moreButton, markPlaying, TYPES, LABELS,
     page, load, notSignedIn, pageOnScroll, coverColor, playOrToggle, select, signedIn, lazy, bgAttr, skeleton, EQ,
+    show: showView,
     tab: () => view,
     wide: () => wide,
     rerender: () => showView(view),
@@ -534,5 +495,4 @@
     backdrop: () => backdropOverride,
   };
 
-  bindSearch();
 })();

@@ -109,34 +109,45 @@
       const popular = await completePlaylists(playlistsOf(featured));
       if (!current()) return;
       let any = ui.section(T('Popular playlists'), popular, 'shelf');
-      const list = ((categories.categories && categories.categories.items) || []).filter(c => c && c.id);
-      if (list.length) {
-        const h = document.createElement('h3');
-        h.textContent = T('Browse all');
-        $('panel').appendChild(h);
-        const box = document.createElement('div');
-        box.className = 'grid';
-        list.forEach(c => box.appendChild(categoryCard(c)));
-        $('panel').appendChild(box);
-        any = true;
-      }
+      any = categoryGrid(categories, $('panel'), 'discover') || any;
       if (!any) ui.renderList([], T('No results'));
     });
   }
 
+  // „Alle durchsuchen“: Kategorien als Raster unter einer Überschrift; backTo = Bereich für den Zurück-Knopf
+  function categoryGrid(categories, target, backTo) {
+    const list = ((categories && categories.categories && categories.categories.items) || []).filter(c => c && c.id);
+    if (!list.length) return false;
+    const h = document.createElement('h3');
+    h.textContent = T('Browse all');
+    target.appendChild(h);
+    const box = document.createElement('div');
+    box.className = 'grid';
+    list.forEach(c => box.appendChild(categoryCard(c, backTo)));
+    target.appendChild(box);
+    ui.lazy(box);
+    return true;
+  }
+  // Für die leere Suche
+  function browseAll(target, backTo) {
+    ui.load(async current => {
+      const categories = await AMP.api('/v1/browse/categories', { limit: 50, locale: locale() });
+      if (current() && target.isConnected) categoryGrid(categories, target, backTo);
+    });
+  }
+
   // Kategorie als Kachel; ein Tipp öffnet ihre Playlists
-  function categoryCard(c) {
+  function categoryCard(c, backTo) {
     const card = document.createElement('div');
     card.className = 'card';
-    const art = AMP.artwork(c.icons, 300);
-    card.innerHTML = '<button class="card-art thumb noplay"' + (art ? ' style="background-image:url(&quot;' + esc(art) + '&quot;)"' : '') + ' aria-label="' + esc(c.name) + '"></button>'
+    card.innerHTML = '<button class="card-art thumb noplay"' + ui.bgAttr(AMP.artwork(c.icons, 300)) + ' aria-label="' + esc(c.name) + '"></button>'
       + '<button class="card-txt"><b>' + esc(c.name) + '</b></button>';
-    card.querySelector('.card-art').onclick = card.querySelector('.card-txt').onclick = () => showCategory(c);
+    card.querySelector('.card-art').onclick = card.querySelector('.card-txt').onclick = () => showCategory(c, backTo);
     return card;
   }
 
-  function showCategory(c) {
-    ui.page(c.name || '', 'discover', true);
+  function showCategory(c, backTo) {
+    ui.page(c.name || '', backTo || 'discover', true);
     ui.load(async current => {
       const data = await AMP.api('/v1/browse/categories/' + encodeURIComponent(c.id) + '/playlists', { limit: 50, locale: locale() });
       if (!current()) return;
@@ -223,7 +234,7 @@
   }
 
   window.AMPViews = {
-    home, new: fresh, discover, library, favorites,
+    home, new: fresh, discover, library, favorites, browseAll,
     playlists: () => category('playlists'),
     artists: () => category('artists'),
     albums: () => category('albums'),
