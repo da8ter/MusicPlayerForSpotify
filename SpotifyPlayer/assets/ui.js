@@ -100,6 +100,43 @@
     });
   }
 
+  // ── Bilder erst laden, wenn sie in die Nähe des sichtbaren Inhalts kommen (lange Listen, Regale) ──
+  // Elemente tragen die Adresse in data-bg; geladen wird sie vorab, dann erscheint das Cover mit kurzem Einblenden.
+  function showBg(el) {
+    const url = el.dataset.bg;
+    if (!url) return;
+    delete el.dataset.bg;
+    const img = new Image();
+    img.onload = () => { el.style.backgroundImage = 'url("' + url.replace(/"/g, '%22') + '")'; el.classList.add('art-in'); };
+    img.src = url;
+  }
+  let lazyIO = null;
+  function lazy(root, eager) {
+    const panel = $('panel');
+    if (!lazyIO && 'IntersectionObserver' in window) {
+      lazyIO = new IntersectionObserver(entries => entries.forEach(e => {
+        if (e.isIntersecting) { lazyIO.unobserve(e.target); showBg(e.target); }
+      }), { root: panel, rootMargin: '600px 0px' });
+    }
+    const all = Array.from(root.querySelectorAll('[data-bg]'));
+    if (root.matches && root.matches('[data-bg]')) all.unshift(root);
+    // Außerhalb des Inhalts (Warteschlange) und die ersten eines Regals sofort: dort beobachtet der Inhalt nicht
+    all.forEach((el, i) => { if (!lazyIO || i < (eager || 0) || !panel.contains(el)) showBg(el); else lazyIO.observe(el); });
+  }
+  const bgAttr = url => (url ? ' data-bg="' + esc(url) + '"' : '');
+
+  // Platzhalter, solange Inhalte laden: Regale oder Zeilen mit sanftem Schimmer
+  function skeleton(kind) {
+    const el = document.createElement('div');
+    el.className = 'skeleton';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = kind === 'rows' ? '<i class="sk-row"><i></i><i></i></i>'.repeat(8)
+      : ('<i class="sk-h"></i><div class="sk-shelf">' + '<i class="sk-card"><i></i><i></i></i>'.repeat(8) + '</div>').repeat(2);
+    return el;
+  }
+  // Equalizer am laufenden Eintrag (steht still, solange pausiert)
+  const EQ = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>';
+
   // ── Listen ──
   const TYPES = { track: 'track', album: 'album', playlist: 'playlist', artist: 'artist' };
   const imagesOf = r => r.images || (r.album && r.album.images) || null;
@@ -143,7 +180,7 @@
       const row = document.createElement('button');
       row.className = 'row';
       const art = AMP.artwork(item.art, 96);
-      row.innerHTML = '<span class="thumb' + (item.round ? ' round' : '') + (item.play ? '' : ' noplay') + '"' + (art ? ' style="background-image:url(&quot;' + esc(art) + '&quot;)"' : '') + '></span>'
+      row.innerHTML = '<span class="thumb' + (item.round ? ' round' : '') + (item.play ? '' : ' noplay') + '"' + bgAttr(art) + '></span>'
         + '<span class="txt"><b>' + esc(item.name) + '</b><small>' + esc(item.sub) + '</small></span>'
         + (item.ref ? moreButton() : '');
       if (item.play) row.dataset.play = JSON.stringify(item.play);
@@ -155,6 +192,7 @@
         else playOrToggle(item.play);
       });
       panel.appendChild(row);
+      lazy(row);
     });
     markPlaying();
   }
@@ -173,7 +211,7 @@
       const art = AMP.artwork(imagesOf(resource), 300);
       const sub = subFn ? subFn(resource) : subOf(resource);
       const round = type === 'artist' ? ' round noplay' : '';
-      card.innerHTML = '<button class="card-art thumb' + round + '"' + (art ? ' style="background-image:url(&quot;' + esc(art) + '&quot;)"' : '') + ' aria-label="' + esc(resource.name) + '"></button>'
+      card.innerHTML = '<button class="card-art thumb' + round + '"' + bgAttr(art) + ' aria-label="' + esc(resource.name) + '"></button>'
         + '<button class="card-txt"><b>' + esc(resource.name) + '</b><small>' + esc(sub) + '</small></button>';
       const play = { type, id: String(resource.id) };
       const open = type === 'artist' ? () => window.AMPDetails.showArtist(resource)
@@ -191,6 +229,8 @@
       box.appendChild(card);
     });
     target.appendChild(box);
+    // Regale: die ersten acht gleich (sichtbar, das Regal scrollt waagerecht), Raster beim Blättern
+    lazy(box, layout === 'shelf' ? 8 : 0);
     markPlaying();
     return box;
   }
@@ -215,18 +255,34 @@
     return true;
   }
 
-  // Cover des laufenden Eintrags bekommen beim Darüberfahren ein Stopp- statt Play-Symbol
+  // Laufender Eintrag in Listen und Regalen: Name in Akzentfarbe, Equalizer auf dem Cover,
+  // beim Darüberfahren ein Stopp- statt Play-Symbol
   function markPlaying() {
     const playing = AMP.state().playing;
+    document.documentElement.classList.toggle('is-playing', !!playing);
     document.querySelectorAll('[data-play] > .thumb').forEach(thumb => {
       let play = null;
       try { play = JSON.parse(thumb.parentElement.dataset.play); } catch (e) { play = null; }
-      thumb.classList.toggle('playing', playing && AMP.isCurrent(play));
+      const current = AMP.isCurrent(play);
+      thumb.classList.toggle('playing', playing && current);
+      thumb.parentElement.classList.toggle('now', current);
+      const eq = thumb.querySelector('.eq');
+      if (current && !eq) thumb.insertAdjacentHTML('beforeend', EQ);
+      else if (!current && eq) eq.remove();
     });
-    // Trackliste: laufenden Track markieren (Play-Symbol statt Nummer)
+    // Trackliste: laufenden Track markieren (Equalizer statt Nummer)
     const item = AMP.state().item;
     document.querySelectorAll('.row.track[data-track]').forEach(row => {
       row.classList.toggle('now', !!item && row.dataset.track === item.id);
+    });
+    // Abspielen-Knopf im Kopf einer Detailseite: läuft genau dieser Inhalt, wird er zum Pause-Knopf
+    document.querySelectorAll('.hero-play[data-hero]').forEach(button => {
+      let play = null;
+      try { play = JSON.parse(button.dataset.hero); } catch (e) { play = null; }
+      const on = playing && AMP.isCurrent(play);
+      if (button.classList.contains('on') === on && button.firstChild) return;
+      button.classList.toggle('on', on);
+      button.innerHTML = svg(on ? 'pause' : 'play', 'play-icon') + '<span class="label">' + esc(T(on ? 'Pause' : 'Play')) + '</span>';
     });
   }
 
@@ -263,16 +319,16 @@
     return panel;
   }
 
-  // Inhalt laden: Ladehinweis, bei Fehler „Keine Ergebnisse“; nur, solange die Seite noch gilt
-  async function load(fn) {
+  // Inhalt laden: Platzhalter (Regale oder Zeilen), bei Fehler „Keine Ergebnisse“; nur, solange die Seite noch gilt
+  async function load(fn, kind) {
     const panel = $('panel');
     const shown = view;
-    const hint = document.createElement('p');
-    hint.className = 'empty';
-    hint.textContent = T('Loading…');
+    const hint = skeleton(kind);
+    panel.setAttribute('aria-busy', 'true');
     panel.appendChild(hint);
     try { await fn(() => view === shown); } catch (e) { if (view === shown) panel.insertAdjacentHTML('beforeend', '<p class="empty">' + esc(T('No results')) + '</p>'); }
     hint.remove();
+    panel.removeAttribute('aria-busy');
   }
 
   const signedIn = () => cfg.mode === 'player';
@@ -348,7 +404,7 @@
         any = section(label, data[key] && data[key].items, 'list', results) || any;
       });
       if (!any) renderList([], T('No results'), results);
-    });
+    }, 'rows');
   }
 
   // ── Navigation ──
@@ -469,7 +525,7 @@
   // Schnittstelle für details.js, views.js und player.js
   window.AMPUI = {
     $, T, esc, fmt, notice, renderList, renderCards, section, toItem, refOf, imagesOf, subOf, moreButton, markPlaying, TYPES, LABELS,
-    page, load, notSignedIn, pageOnScroll, coverColor, playOrToggle, select, signedIn,
+    page, load, notSignedIn, pageOnScroll, coverColor, playOrToggle, select, signedIn, lazy, bgAttr, skeleton, EQ,
     tab: () => view,
     wide: () => wide,
     rerender: () => showView(view),

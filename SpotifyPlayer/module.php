@@ -54,6 +54,7 @@ class MusicPlayerForSpotify extends IPSModuleStrict
         'Spotify does not share this content with this app',
         'Name this device', 'Save', 'The new name applies after reloading the visualization', 'Leave empty for the automatic name',
         'Playback needs a secure connection (https). Open the visualization via the Connect address.',
+        'song', 'songs', 'hr', 'min', 'followers', 'Single', 'Compilation', 'Singles and EPs', 'Explicit', 'Shuffle play',
     ];
 
     public function Create(): void

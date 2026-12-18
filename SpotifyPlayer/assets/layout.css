@@ -101,7 +101,9 @@ html.wide .tabdock { display: none; }
 .top-devices svg { width: 19px; height: 19px; }
 .top-devices.on { color: var(--accent); }
 html.wide .top-devices, html.searching .top-devices { display: none; }
-html:not(.wide) .page-title, html:not(.wide) .album-head .txt { padding-right: 46px; }
+html:not(.wide) .page-title, html:not(.wide) .album-head .hero { padding-right: 46px; }
+/* Mittiger Kopf (schmal untereinander): beidseitig gleich, der Geräteknopf liegt über dem Zurück-Knopf */
+@container (max-width: 480px) { html:not(.wide) .album-head .hero { padding-right: 0; } }
 
 /* ── Mini-Player: über den Reitern (schmal) bzw. unten im Inhalt (breit) ── */
 .mini {
