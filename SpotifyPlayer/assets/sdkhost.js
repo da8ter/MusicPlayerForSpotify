@@ -65,6 +65,8 @@
             p.addListener('ready', new win.Function('e', 'window["' + SLOT + '"].deviceId = e.device_id;'));
             p.addListener('not_ready', new win.Function('e', 'var s = window["' + SLOT + '"]; if (s.deviceId === e.device_id) s.deviceId = "";'));
             p.addListener('account_error', new win.Function('e', 'window["' + SLOT + '"].accountError = true;'));
+            // Ohne offene Kachel frischt niemand das Token auf; die nächste Kachel verbindet dann neu (webapi.js setToken)
+            p.addListener('authentication_error', new win.Function('e', 'window["' + SLOT + '"].authError = true;'));
             if (!(await p.connect())) throw new Error('connect');
             if (superseded()) { try { p.disconnect(); } catch (e) { /* egal */ } continue; }
             s.pending = null;

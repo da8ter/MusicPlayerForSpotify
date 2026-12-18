@@ -21,7 +21,11 @@
     function setToken(value, exp) {
       token = value || '';
       expiresAt = exp || 0;
-      slot().token = token;
+      const s = slot();
+      s.token = token;
+      // Der Player im Hauptfenster hatte ein abgelaufenes Token bekommen (keine Kachel offen, sdkhost.js
+      // merkt das in authError): mit dem frischen neu verbinden
+      if (token && s.authError && s.player) { s.authError = false; try { s.player.connect(); } catch (e) { /* nächstes Token */ } }
       tokenWaiters.forEach(fn => fn());
       tokenWaiters = [];
     }
