@@ -88,6 +88,8 @@
         // Läuft etwas, wandert es mit: hier anhalten, dort an derselben Stelle starten
         const play = current.playing && !current.sonos ? content(current) : null;
         if (play) ctx.call('PUT', '/v1/me/player/pause', current.deviceId ? { device_id: current.deviceId } : {}).catch(() => { /* lief schon nicht mehr */ });
+        // Das bisherige Gerät gilt ab jetzt als angehalten, sonst bleibt es bis zur nächsten Abfrage das Ziel der Befehle
+        if (remote) remote.is_playing = false;
         send({ c: 'select', room: room.id, play });
         take({ active: true, room, playing: false, position: 0, duration: 0, trackId: '', volume: null, context: '' });
         return done;

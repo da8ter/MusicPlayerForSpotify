@@ -16,7 +16,7 @@
   try { if (window.top !== window && window.top.document.head) host = window.top; } catch (e) { host = null; }
   let win = host || window;
   let player = null; // SDK-Player (Objekt des Player-Fensters)
-  let local = null;  // letzter Zustand des SDK-Players (null: ein anderes Gerät ist aktiv)
+  let local = null, localAt = 0;  // letzter Zustand des SDK-Players (null: ein anderes Gerät ist aktiv) und wann er kam
   let remote = null; // letzter Zustand von /v1/me/player
   let remoteAt = 0;
   let localVolume = 50;
@@ -82,7 +82,7 @@
       // Nach einem Wechsel auf ein anderes Gerät meldet das SDK weiter einen pausierten Zustand; spielt laut
       // Spotify ein anderes Gerät, gilt dieser Player als nicht aktiv
       if (state && state.paused && remote && remote.device && remote.is_playing && remote.device.id !== slot().deviceId) state = null;
-      local = state || null;
+      local = state || null; localAt = Date.now();
       if (local) player.getVolume().then(v => { localVolume = Math.round(v * 100); }).catch(() => {});
       emit('state');
       report(false);
@@ -147,7 +147,7 @@
       lastPlayed = { item: live.item, duration: live.duration, position, context: live.context || '' };
       return live;
     }
-    if (!lastPlayed) return live;
+    if (!lastPlayed || live.deviceId) return live;
     return Object.assign(live, { item: lastPlayed.item, duration: lastPlayed.duration, position: lastPlayed.position, context: lastPlayed.context, last: true });
   }
   async function loadLastPlayed() {
@@ -169,7 +169,7 @@
     if (local && local.track_window && local.track_window.current_track) {
       const t = local.track_window.current_track;
       return {
-        playing: !local.paused, position: local.position || 0, duration: local.duration || 0, at: Date.now(),
+        playing: !local.paused, position: local.position || 0, duration: local.duration || 0, at: localAt || Date.now(),
         item: { id: t.id, uri: t.uri, name: t.name, artist: (t.artists || []).map(a => a.name).join(', '), album: t.album && t.album.name, albumId: t.album && t.album.uri ? String(t.album.uri).split(':').pop() : '', images: t.album && t.album.images, type: t.type || 'track' },
         shuffle: !!local.shuffle, repeat: local.repeat_mode || 0, volume: localVolume,
         context: local.context && local.context.uri, deviceId: s.deviceId, deviceName: s.deviceName || cfg.playerName, deviceType: 'tile', local: true,
@@ -292,7 +292,7 @@
       case 'pause': return useLocal ? player.pause() : call('PUT', '/v1/me/player/pause', deviceParam());
       case 'next': return useLocal ? player.nextTrack() : call('POST', '/v1/me/player/next', deviceParam());
       case 'previous': return useLocal ? player.previousTrack() : call('POST', '/v1/me/player/previous', deviceParam());
-      case 'seek': return useLocal ? player.seek(Math.round(args.value)) : call('PUT', '/v1/me/player/seek', Object.assign({ position_ms: Math.round(args.value) }, deviceParam()));
+      case 'seek': if (useLocal) return player.seek(Math.round(args.value)); if (remote) { remote.progress_ms = Math.round(args.value); remoteAt = Date.now(); } return call('PUT', '/v1/me/player/seek', Object.assign({ position_ms: Math.round(args.value) }, deviceParam()));
       case 'volume': {
         const v = Math.max(0, Math.min(100, Math.round(Number(args.value) || 0)));
         localVolume = v;
@@ -300,8 +300,8 @@
         if (remote && remote.device) remote.device.volume_percent = v;
         return call('PUT', '/v1/me/player/volume', Object.assign({ volume_percent: v }, deviceParam()));
       }
-      case 'shuffle': return call('PUT', '/v1/me/player/shuffle', Object.assign({ state: args.value ? 'true' : 'false' }, deviceParam()));
-      case 'repeat': return call('PUT', '/v1/me/player/repeat', Object.assign({ state: REPEAT_TO_API[args.value] || 'off' }, deviceParam()));
+      case 'shuffle': if (remote) remote.shuffle_state = !!args.value; return call('PUT', '/v1/me/player/shuffle', Object.assign({ state: args.value ? 'true' : 'false' }, deviceParam()));
+      case 'repeat': if (remote) remote.repeat_state = REPEAT_TO_API[args.value] || 'off'; return call('PUT', '/v1/me/player/repeat', Object.assign({ state: REPEAT_TO_API[args.value] || 'off' }, deviceParam()));
       case 'playItem': {
         if (ITEM_TYPES.indexOf(args.type) < 0 || !/^[A-Za-z0-9]{22}$/.test(String(args.id))) return Promise.resolve();
         const uri = 'spotify:' + args.type + ':' + args.id;
@@ -330,7 +330,7 @@
         // Eingeschlafene Echos meldet Spotify mit 404, bis sie aufwachen: bis zu dreimal nachsetzen
         for (let attempt = 0; ; attempt++) {
           try { await call('PUT', '/v1/me/player', {}, { device_ids: [id], play: args.play !== false }); break; } catch (e) {
-            if (e.status !== 404 || attempt >= 3) throw e;
+            if (e.status !== 404 || attempt >= 3 || id === slot().deviceId) throw e; // eigener Player: run() setzt nach
             await sleep(1500);
           }
         }
@@ -368,6 +368,9 @@
       case 'playUris': case 'next': case 'previous': return () => { const c = now(); return !!c.item && c.item.id !== before.itemId; };
       case 'play': return () => now().playing;
       case 'pause': return () => !now().playing;
+      case 'shuffle': return () => now().shuffle === !!args.value;
+      case 'repeat': return () => now().repeat === args.value;
+      case 'seek': return () => Math.abs(now().position - args.value) < 3000;
     }
     return null;
   }
@@ -545,7 +548,7 @@
     }
     if (player) {
       bindPlayer();
-      try { local = await player.getCurrentState(); } catch (e) { local = null; }
+      try { local = await player.getCurrentState(); } catch (e) { local = null; } localAt = Date.now();
       if (slot().accountError) premiumMissing = true;
     }
     // Chrome & Co. geben den Kopierschutz (Widevine) nur auf sicheren Seiten frei (https, localhost)
