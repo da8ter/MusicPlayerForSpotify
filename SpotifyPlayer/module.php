@@ -308,6 +308,13 @@ class MusicPlayerForSpotify extends IPSModuleStrict
                 $this->Logout();
                 return;
             case 'RefreshToken':
+                // Das gespeicherte Token ist noch lange gültig: Die Kachel hatte ein älteres (eingefrorene Ansicht in der App).
+                // Einmal je Minute bekommt sie dann nur das vorhandene; fragt sie danach weiter, wird wirklich erneuert.
+                if ($this->ReadAttributeInteger('AccessExpiry') - time() > 300 && time() - (int) $this->GetBuffer('TokenResent') >= 60) {
+                    $this->SetBuffer('TokenResent', (string) time());
+                    $this->PushToTiles(['type' => 'token', 'accessToken' => $this->AccessToken(false), 'expiresAt' => $this->ReadAttributeInteger('AccessExpiry')]);
+                    return;
+                }
                 // Höchstens alle 20 s, egal wie viele Kacheln fragen
                 if (time() - (int) $this->GetBuffer('LastRefresh') >= self::REFRESH_MIN_INTERVAL) {
                     $this->SetBuffer('LastRefresh', (string) time());

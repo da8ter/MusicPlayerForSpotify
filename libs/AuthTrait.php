@@ -71,6 +71,24 @@ trait MusicPlayerSpotifyAuthTrait
     /** Access-Token erneuern (Timer und auf Anforderung der Kachel). */
     public function RefreshAccessToken(): bool
     {
+        // Mehrere Kacheln und Browser fragen nach Ablauf oft gleichzeitig: nur einer erneuert, die anderen nehmen dessen Token
+        $expiry = $this->ReadAttributeInteger('AccessExpiry');
+        $lock = 'SPM_Token_' . $this->InstanceID;
+        if (!IPS_SemaphoreEnter($lock, 15000)) {
+            return false;
+        }
+        try {
+            if ($this->ReadAttributeInteger('AccessExpiry') !== $expiry && $this->ReadAttributeInteger('AccessExpiry') - time() > 60) {
+                return true;
+            }
+            return $this->RefreshLocked();
+        } finally {
+            IPS_SemaphoreLeave($lock);
+        }
+    }
+
+    private function RefreshLocked(): bool
+    {
         $refresh = $this->Secret('RefreshSecret', 'Refresh');
         if ($refresh === '') {
             $this->SetTimerInterval('RefreshToken', 0);
@@ -90,20 +108,28 @@ trait MusicPlayerSpotifyAuthTrait
             $data = $this->TokenRequest(['refresh_token' => $refresh]);
             $this->StoreTokens($data);
         } catch (\Throwable $e) {
-            $this->LogMessage($this->Translate('Token refresh failed') . ': ' . $e->getMessage(), KL_WARNING);
+            // Dauerfehler (Dienst nicht erreichbar, Netz weg): nur der erste Fehler ins Log, dann seltener versuchen
+            $retry = (int) $this->GetBuffer('RefreshRetry');
+            if ($retry === 0 || str_contains($e->getMessage(), 'invalid_grant')) {
+                $this->LogMessage($this->Translate('Token refresh failed') . ': ' . $e->getMessage(), KL_WARNING);
+            }
             // Spotify hat die Anmeldung widerrufen oder sie ist abgelaufen (Refresh-Token gelten 6 Monate):
             // neu anmelden statt endlos zu versuchen
             if (str_contains($e->getMessage(), 'invalid_grant')) {
+                $this->SetBuffer('RefreshRetry', '');
                 $this->ClearTokens();
                 $this->ClearState();
                 $this->SetStatus(self::STATUS_SIGNED_OUT);
                 $this->RememberTileHash();
                 $this->PushToTiles(['type' => 'auth', 'signedIn' => false]);
             } else {
-                $this->SetTimerInterval('RefreshToken', 60 * 1000);
+                $retry = min(3600, max(60, $retry * 2));
+                $this->SetBuffer('RefreshRetry', (string) $retry);
+                $this->SetTimerInterval('RefreshToken', $retry * 1000);
             }
             return false;
         }
+        $this->SetBuffer('RefreshRetry', '');
         $this->SetBuffer('KeyError', '');
         $this->ScheduleRefresh();
         $this->PushToTiles(['type' => 'token', 'accessToken' => $this->AccessToken(false), 'expiresAt' => $this->ReadAttributeInteger('AccessExpiry')]);
