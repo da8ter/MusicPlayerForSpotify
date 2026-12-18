@@ -36,6 +36,8 @@
 
     /** Nachricht des Moduls; liefert true, wenn sich der Zustand geändert hat. */
     function take(msg) {
+      // Neue Räume nach einer Suche des Moduls (Geräteauswahl)
+      if (msg && msg.type === 'sonosRooms') { rooms = valid(Array.isArray(msg.rooms) ? msg.rooms : []); return false; }
       if (msg && msg.type === 'sonosQueue') {
         queued = { ids: (Array.isArray(msg.ids) ? msg.ids : []).filter(id => ID.test(String(id))).slice(0, 50), track: st ? st.trackId : '', at: Date.now() };
         waiters.slice().forEach(finish => finish(queued.ids));

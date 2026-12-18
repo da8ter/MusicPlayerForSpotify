@@ -30,6 +30,7 @@ trait MusicPlayerSpotifySonosTargetTrait
         // Attribut statt Puffer: Der Raum spielt über einen Neustart oder ein Modul-Update hinweg weiter
         $this->RegisterAttributeString('SonosTarget', '');
         $this->RegisterTimer('SonosPoll', 0, 'SPM_PollSonos($_IPS[\'TARGET\']);');
+        $this->RegisterTimer('SonosSearch', 0, 'SPM_SearchSonosRooms($_IPS[\'TARGET\']);');
     }
 
     /** @return array{id: string, name: string, ip: string, zones: list<string>}|null der gewählte Raum */
@@ -54,11 +55,37 @@ trait MusicPlayerSpotifySonosTargetTrait
         return ['rooms' => $this->SonosTileRooms(), 'state' => $this->SonosTarget() !== null && is_array($state) ? $state : null];
     }
 
-    /** Gruppen samt ihrer Räume für die Kachel (ohne Adressen). */
+    /**
+     * Gruppen samt ihrer Räume für die Kachel (ohne Adressen). Nur aus dem Puffer: Die Suche (DNS-SD, Topologie) kann
+     * Sekunden dauern und liefe sonst einmal je Stunde mitten im Kachelaufbau; ist der Puffer alt, sucht der Timer
+     * SonosSearch gleich danach und schickt neue Räume an die Kacheln.
+     */
     private function SonosTileRooms(): array
     {
+        $cache = json_decode($this->GetBuffer('SonosRooms'), true);
+        $rooms = is_array($cache) && is_array($cache['rooms'] ?? null) ? $cache['rooms'] : [];
+        if (!is_array($cache) || time() - (int) ($cache['at'] ?? 0) > self::SONOS_ROOMS_TTL) {
+            $this->SetTimerInterval('SonosSearch', 200);
+        }
+        return $this->SonosForTile($rooms);
+    }
+
+    private function SonosForTile(array $Rooms): array
+    {
         return array_map(static fn (array $r): array => ['id' => $r['id'], 'name' => $r['name'],
-            'members' => array_map(static fn (array $m): array => ['id' => $m['id'], 'name' => $m['name']], $r['members'] ?? [])], $this->SonosRooms(false));
+            'members' => array_map(static fn (array $m): array => ['id' => $m['id'], 'name' => $m['name']], $r['members'] ?? [])], $Rooms);
+    }
+
+    /** Timer SonosSearch: Räume neu suchen (Puffer alt) und geänderte an die Kacheln schicken. */
+    public function SearchSonosRooms(): void
+    {
+        $this->SetTimerInterval('SonosSearch', 0);
+        $cache = json_decode($this->GetBuffer('SonosRooms'), true);
+        $before = $this->SonosForTile(is_array($cache) && is_array($cache['rooms'] ?? null) ? $cache['rooms'] : []);
+        $after = $this->SonosForTile($this->SonosRooms(false));
+        if ($after !== $before) {
+            $this->PushToTiles(['type' => 'sonosRooms', 'rooms' => $after]);
+        }
     }
 
     // ── Aufrufe der Kachel (RequestAction „Sonos“, JSON {c: …}) ──

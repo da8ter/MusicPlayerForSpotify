@@ -468,7 +468,7 @@
       }
       return;
     }
-    if (msg.type === 'sonos' || msg.type === 'sonosQueue') { if (sonos.take(msg)) { emit('state'); report(false); } return; }
+    if (/^sonos(Queue|Rooms)?$/.test(msg.type)) { if (sonos.take(msg)) { emit('state'); report(false); } return; }
     if (msg.type === 'favorites' && Array.isArray(msg.favorites)) { cfg.favorites = msg.favorites; emit('favorites'); }
     if (msg.type === 'ghosts' && Array.isArray(msg.ids)) ghostWaiters.slice().forEach(done => done(msg.ids.filter(id => typeof id === 'string')));
   }
