@@ -105,6 +105,37 @@ html:not(.wide) .page-title, html:not(.wide) .album-head .hero { padding-right: 
 /* Mittiger Kopf (schmal untereinander): beidseitig gleich, der Geräteknopf liegt über dem Zurück-Knopf */
 @container (max-width: 480px) { html:not(.wide) .album-head .hero { padding-right: 0; } }
 
+/* ── Eingeklappt (nav.js, beim Blättern nach unten): Leiste als Kreis mit dem aktiven Bereich links,
+   Suche rechts, der Mini-Player dazwischen in derselben Zeile und so hoch wie die Leiste ── */
+.tabnav { transition: width .3s ease, min-width .3s ease, max-width .3s ease, padding .3s ease; }
+.mini { transition: left .3s ease, right .3s ease, bottom .3s ease, height .3s ease; }
+.mini-cover { transition: width .3s ease, height .3s ease; }
+html.tabs-min:not(.wide) { --mini-h: var(--nav-h); --mini-space: 0px; }
+html.tabs-min:not(.wide) .tabdock { justify-content: space-between; }
+html.tabs-min:not(.wide) .tabnav { width: var(--nav-h) !important; min-width: 0; max-width: var(--nav-h); padding: 0; flex: none; }
+html.tabs-min:not(.wide) .tabnav button:not(.active),
+html.tabs-min:not(.wide) .tabnav button.active.ueberlauf { display: none; }
+html.tabs-min:not(.wide) .tabnav:not(:has(button.active:not(.ueberlauf))) button:first-child { display: flex; color: var(--muted); }
+html.tabs-min:not(.wide) .tabnav button > span { display: none; }
+html.tabs-min:not(.wide) .tabnav button { padding-top: 0; gap: 0; }
+html.tabs-min:not(.wide) .mini {
+  left: calc(var(--marginside, 12px) + var(--nav-h) + var(--tab-gap));
+  right: calc(var(--sb-pad) * 2 + var(--sbw) + var(--nav-h) + var(--tab-gap));
+  bottom: calc(var(--tab-gap) + var(--marginbottom, 12px));
+  max-width: none; padding-right: 8px;
+  grid-template-columns: calc(var(--mini-h) + 6px) minmax(0, 1fr) auto auto; grid-template-rows: 1fr;
+  grid-template-areas: "c t pl nx"; column-gap: 2px;
+}
+html.tabs-min:not(.wide) .mini-txt { align-self: center; padding: 0 0 4px; }
+html.tabs-min:not(.wide) .mini-txt b { font-size: 14px; }
+html.tabs-min:not(.wide) .mini-txt small { font-size: 12px; margin-top: 0; }
+html.tabs-min:not(.wide) .mini-btn { align-self: center; margin-top: -2px; }
+html.tabs-min:not(.wide) #miniPrev { display: none; }
+html.tabs-min:not(.wide) .mini-time { right: 16px; bottom: 6px; left: calc(var(--mini-h) + 8px); }
+/* Schmal eingeklappt: nur Cover, Titel und Abspielen, sonst bleibt für den Titel kein Platz */
+@media (max-width: 440px) { html.tabs-min:not(.wide) #miniNext { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tabnav, .mini, .mini-cover { transition: none; } }
+
 /* ── Mini-Player: über den Reitern (schmal) bzw. unten im Inhalt (breit) ── */
 .mini {
   position: fixed; z-index: 4;

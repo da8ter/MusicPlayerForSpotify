@@ -42,7 +42,8 @@
   function fit() {
     const bar = nav();
     const more = document.getElementById('tab-mehr');
-    if (!bar || !more || document.documentElement.classList.contains('no-tabs')) return;
+    // Eingeklappt gibt es nichts zu messen; beim Ausklappen misst setMin() neu
+    if (!bar || !more || document.documentElement.classList.contains('no-tabs') || document.documentElement.classList.contains('tabs-min')) return;
     const buttons = Array.from(bar.querySelectorAll('button')).filter(b => b !== more);
     bar.classList.remove('nur-symbole');
     buttons.forEach(b => b.classList.remove('ueberlauf'));
@@ -164,6 +165,43 @@
   let fitRaf = 0;
   window.addEventListener('resize', () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fit); });
 
+  // ── Einklappen beim Blättern (wie in iOS 26): Nach unten blättern macht die Leiste zum Kreis mit dem
+  // aktiven Bereich, der Mini-Player rückt zwischen Kreis und Suche in dieselbe Zeile (layout.css,
+  // html.tabs-min). Nach oben blättern oder ein Tipp auf den Kreis klappt wieder aus. Niedrige Kacheln
+  // beginnen eingeklappt, damit vom Inhalt mehr zu sehen ist. Breit (Seitenleiste) ohne Wirkung. ──
+  const SHORT = 560;
+  function setMin(on) {
+    const root = document.documentElement;
+    if (root.classList.contains('tabs-min') === on) return;
+    root.classList.toggle('tabs-min', on);
+    if (!on) { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fit); }
+  }
+  function collapseOnScroll(panel) {
+    let last = panel.scrollTop;
+    let short = window.innerHeight < SHORT;
+    setMin(short);
+    panel.addEventListener('scroll', () => {
+      const top = panel.scrollTop;
+      const delta = top - last;
+      if (Math.abs(delta) < 8) return;
+      last = top;
+      if (delta > 0 && top > 40) setMin(true);
+      else if (delta < 0) setMin(false);
+    }, { passive: true });
+    window.addEventListener('resize', () => {
+      if ((window.innerHeight < SHORT) !== short) { short = !short; setMin(short); }
+    });
+    // Eingeklappt ist der Kreis nur der Griff zum Ausklappen, kein Seitenwechsel
+    nav().addEventListener('click', e => {
+      if (!document.documentElement.classList.contains('tabs-min')) return;
+      e.stopPropagation();
+      e.preventDefault();
+      setMin(false);
+    }, true);
+  }
+  const panel = document.getElementById('panel');
+  if (panel) collapseOnScroll(panel);
+
   // ── Breite der Seitenleiste: Griff am rechten Rand ziehen, Doppelklick = Vorgabe; je Browser und Instanz ──
   function sideResizer() {
     const side = document.getElementById('sidebar');
@@ -209,5 +247,5 @@
   }
   sideResizer();
 
-  window.AMPNav = { render, fit, sidebar };
+  window.AMPNav = { render, fit, sidebar, setMin };
 })();
