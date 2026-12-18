@@ -84,7 +84,7 @@
   function openPlayer() {
     $('np').classList.add('open');
     $('np').setAttribute('aria-hidden', 'false');
-    renderQueue();
+    renderQueue(true);
   }
   function closePlayer() {
     $('np').classList.remove('open');
@@ -94,7 +94,7 @@
     queueShown = on;
     $('np').classList.toggle('show-queue', on);
     $('bQueue').classList.toggle('on', on);
-    renderQueue();
+    renderQueue(true);
   }
 
   // ── Gefällt mir (gespeicherter Titel) für den laufenden Titel ──
@@ -116,6 +116,7 @@
 
   // ── Zustand zeichnen ──
   let coverShown = null;
+  let playShown = null;
   let lastState = AMP.state();
   function renderState() {
     const s = AMP.state();
@@ -142,10 +143,13 @@
         else document.documentElement.style.removeProperty('--np-color');
       });
     }
-    const playIcon = svg(s.playing ? 'pause' : 'play');
-    $('bPlay').innerHTML = playIcon;
-    $('miniPlay').innerHTML = playIcon;
-    $('bPlay').title = $('miniPlay').title = T(s.playing ? 'Pause' : 'Play');
+    if (playShown !== s.playing) {
+      playShown = s.playing;
+      const playIcon = svg(s.playing ? 'pause' : 'play');
+      $('bPlay').innerHTML = playIcon;
+      $('miniPlay').innerHTML = playIcon;
+      $('bPlay').title = $('miniPlay').title = T(s.playing ? 'Pause' : 'Play');
+    }
     $('np').classList.toggle('playing', s.playing);
     // Lautstärke nur, wenn das Gerät eine meldet (iPhone und iPad lassen Webseiten nicht an die eigene)
     document.documentElement.classList.toggle('no-volume', s.volume === null);
@@ -183,12 +187,19 @@
   let lastRatio = 0;
 
   // ── Warteschlange: „Als Nächstes“ mit Zufall und Wiederholen im Kopf (Spotify liefert sie nur lesend) ──
+  // Abgefragt wird sie nur, wenn sie zu sehen ist und sich Titel, Kontext, Zufall oder Gerät geändert haben:
+  // Zustandsmeldungen kommen oft, das Abruflimit teilen sich alle Installationen.
   let queueBusy = false;
-  async function renderQueue() {
+  let queueFor = '';
+  const queueKey = s => [s.item && s.item.id, s.context, s.shuffle, s.repeat, s.deviceId, !!s.sonos].join('|');
+  async function renderQueue(force) {
     const head = $('queueHead');
     const list = $('queueList');
-    if (!$('np').classList.contains('open') || queueBusy || !ui.signedIn()) return;
+    if (!$('np').classList.contains('open') || queueBusy || !ui.signedIn() || !$('queue').getClientRects().length) return;
     const s = AMP.state();
+    const key = queueKey(s);
+    if (!force && key === queueFor) return;
+    queueFor = key;
     head.innerHTML = '<b>' + esc(T('Up Next')) + '</b>';
     const shuffle = document.createElement('button');
     shuffle.className = 'queue-toggle' + (s.shuffle ? ' on' : '');
@@ -223,6 +234,7 @@
       list.scrollTop = scroll;
     } catch (e) {
       list.innerHTML = '<p class="empty">' + esc(T('The queue is empty')) + '</p>';
+      queueFor = ''; // beim nächsten Mal wieder versuchen
     }
     queueBusy = false;
   }
@@ -380,11 +392,86 @@
     };
   }
 
+  // ── Gesten: Mini-Player waagerecht wischen = Weiter/Zurück, nach oben = „Läuft gerade“; dort das Cover
+  // waagerecht wischen = Weiter/Zurück, nach unten ziehen = schließen. Ein Wisch schluckt den folgenden Klick. ──
+  function swipe(el, handlers, follow) {
+    let start = null;
+    let swallow = false;
+    el.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      start = { x: e.clientX, y: e.clientY, id: e.pointerId, axis: '' };
+    });
+    el.addEventListener('pointermove', e => {
+      if (!start || e.pointerId !== start.id) return;
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (!start.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 10) {
+        start.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        try { el.setPointerCapture(e.pointerId); } catch (err) { /* ohne Erfassung */ }
+      }
+      if (start.axis && follow) follow(start.axis === 'x' ? dx : 0, start.axis === 'y' ? dy : 0, false);
+    });
+    const end = e => {
+      if (!start || e.pointerId !== start.id) return;
+      const dx = e.clientX - start.x, dy = e.clientY - start.y, axis = start.axis;
+      start = null;
+      if (follow) follow(0, 0, true);
+      if (!axis || e.type === 'pointercancel') return;
+      swallow = true;
+      setTimeout(() => { swallow = false; }, 0);
+      if (axis === 'x' && Math.abs(dx) > 50) (dx < 0 ? handlers.left : handlers.right)();
+      else if (axis === 'y' && dy < -40 && handlers.up) handlers.up();
+      else if (axis === 'y' && dy > 90 && handlers.down) handlers.down();
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('click', e => { if (swallow) { e.stopPropagation(); e.preventDefault(); } }, true);
+  }
+  // Mitgehen beim Ziehen: Text bzw. Cover folgt dem Finger, „Läuft gerade“ folgt nach unten
+  const drag = (el, dx, dy, done) => {
+    el.style.transition = done ? '' : 'none';
+    el.style.transform = done ? '' : 'translate(' + Math.round(dx * 0.6) + 'px,' + Math.round(Math.max(0, dy)) + 'px)';
+  };
+  function bindGestures() {
+    const next = () => AMP.run('next'), previous = () => AMP.run('previous');
+    swipe($('mini'), { left: next, right: previous, up: openPlayer }, (dx, dy, done) => drag(document.querySelector('.mini-txt'), dx, 0, done));
+    swipe(document.querySelector('.np-art'), { left: next, right: previous, down: closePlayer }, (dx, dy, done) => {
+      if (document.documentElement.classList.contains('compact')) return;
+      drag($('cover'), dx, 0, done);
+      const np = $('np');
+      np.style.transition = done ? '' : 'none';
+      np.style.transform = done || !dy ? '' : 'translateY(' + Math.max(0, dy) + 'px)';
+    });
+  }
+
+  // ── Tasten (Kachel im Fokus): Leertaste Abspielen/Pause, Umschalt+←/→ Zurück/Weiter,
+  // Umschalt+↑/↓ lauter/leiser, „/“ Suchen. Nicht in Eingabefeldern und nicht auf Knöpfen (die Leertaste klickt sie). ──
+  function bindKeys() {
+    document.addEventListener('keydown', e => {
+      const t = e.target;
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || (t && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName))) return;
+      const s = AMP.state();
+      let done = true;
+      if (e.key === ' ' && !e.shiftKey) AMP.run(s.playing ? 'pause' : 'play');
+      else if (e.key === 'ArrowRight' && e.shiftKey) AMP.run('next');
+      else if (e.key === 'ArrowLeft' && e.shiftKey) AMP.run('previous');
+      else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.shiftKey && s.volume !== null) {
+        const v = Math.max(0, Math.min(100, (s.volume || 0) + (e.key === 'ArrowUp' ? 5 : -5)));
+        $('volume').value = v;
+        setFill($('volume'));
+        AMP.run('volume', { value: v });
+      } else if (e.key === '/' && !$('np').classList.contains('open')) ui.select('search');
+      else done = false;
+      if (done) e.preventDefault();
+    });
+  }
+
   AMP.onChange(kind => {
     if (kind === 'state' || kind === 'ready') { renderState(); renderQueue(); }
   });
-  setInterval(renderTime, 1000);
+  setInterval(() => { if (document.visibilityState === 'visible') renderTime(); }, 1000);
 
   bind();
+  bindGestures();
+  bindKeys();
   window.AMPPlayer = { open: openPlayer, close: closePlayer, deviceName };
 })();

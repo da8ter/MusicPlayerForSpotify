@@ -147,6 +147,9 @@ html.tabs-min:not(.wide) .mini-time { right: 16px; bottom: 6px; left: calc(var(-
   display: grid; grid-template-columns: calc(var(--mini-h) + 8px) repeat(3, 1fr); grid-template-rows: 1fr 1fr;
   grid-template-areas: "c t t t" "c pv pl nx"; column-gap: 4px; row-gap: 2px; align-items: center;
 }
+/* Wischen (player.js): waagerecht Weiter/Zurück, nach oben „Läuft gerade“ */
+.mini { touch-action: none; user-select: none; -webkit-user-select: none; }
+.mini-txt { transition: transform .25s ease; }
 html.wide .mini { left: calc(var(--marginside, 12px) + var(--side-w) + 16px); bottom: calc(var(--tab-gap) + var(--marginbottom, 12px)); max-width: 408px; }
 html.no-mini .mini { display: none; }
 /* Zeitleiste des laufenden Titels: dünn am unteren Rand der Kapsel, beginnt bündig mit dem Titel (Cover + Abstand 10 + Spaltenabstand 4) */
@@ -183,7 +186,7 @@ html.no-mini .mini { display: none; }
 .np-body > * { min-width: 0; }
 .np-close { grid-area: close; justify-self: center; width: 52px; height: 30px; display: grid; place-items: center; color: var(--muted); }
 .np-close svg { width: 22px; height: 22px; }
-.np-art { grid-area: stage; min-height: 0; display: grid; place-items: center; container-type: size; }
+.np-art { grid-area: stage; min-height: 0; display: grid; place-items: center; container-type: size; touch-action: none; user-select: none; -webkit-user-select: none; }
 .np-cover {
   width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); border-radius: 14px;
   background: rgba(255, 255, 255, .1) center / cover no-repeat; box-shadow: 0 18px 44px rgba(0, 0, 0, .45);
