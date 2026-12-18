@@ -8,6 +8,8 @@
   const sheet = () => document.getElementById('sheet');
   const enc = encodeURIComponent;
 
+  // Escape schließt das Blatt (und nur das: „Läuft gerade“ dahinter bleibt offen)
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet().hidden) { e.stopImmediatePropagation(); close(); } });
   function close() {
     const el = sheet();
     el.hidden = true;
@@ -58,8 +60,11 @@
     close();
     try {
       const uris = (await urisOf(ref)).slice(0, 50);
-      for (const uri of uris) await AMP.call('POST', '/v1/me/player/queue', { uri });
-      if (uris.length) AMP.notify(T('Added to the queue'));
+      // Über run: bei einem Sonos-Raum als Ziel landen die Titel in dessen Warteschlange; Fehler meldet run selbst
+      let ok = uris.length > 0;
+      for (const uri of uris) if (!(ok = await AMP.run('queue', { uri }))) break;
+      if (ok) AMP.notify(T('Added to the queue'));
+      if (window.AMPPlayer) window.AMPPlayer.refreshQueue();
     } catch (e) {
       AMP.notify(e.reason === 'NO_ACTIVE_DEVICE' || e.status === 404 ? T('No device available: open the tile in a browser or start Spotify on a device') : T('Playback failed'));
     }
@@ -187,7 +192,16 @@
     try {
       await write('DELETE', '/v1/playlists/' + enc(ref.inPlaylist.id) + '/items', {}, { items: [{ uri: ref.uri }] });
       AMP.notify(T('Removed from playlist'));
-      document.querySelectorAll('.row.track[data-track="' + ref.id + '"]').forEach(row => row.remove());
+      // Spotify entfernt jedes Vorkommen; spätere Zeilen rücken auf, sonst startet ein Tipp den Titel danach
+      const rows = Array.from(document.querySelectorAll('.row.track[data-track="' + ref.id + '"]'));
+      const gone = rows.map(row => Number(row.dataset.index));
+      rows.forEach(row => row.remove());
+      document.querySelectorAll('.row.track[data-index]').forEach(row => {
+        const index = Number(row.dataset.index) - gone.filter(g => g < Number(row.dataset.index)).length;
+        row.dataset.index = index;
+        const num = row.querySelector('.num');
+        if (num && num.firstChild && num.firstChild.nodeType === 3) num.firstChild.nodeValue = index + 1;
+      });
     } catch (e) { AMP.notify(T('Could not change the playlist')); }
   }
 

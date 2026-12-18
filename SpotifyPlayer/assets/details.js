@@ -220,11 +220,12 @@
           + '<span class="dur">' + esc(fmt((t.duration_ms || 0) / 1000)) + '</span>' + moreButton();
         const trackRef = { type: 'track', id: String(t.id), uri: t.uri, name: t.name || '', inPlaylist: kind === 'playlist' ? { id, own: ref.own } : null };
         row.dataset.track = String(t.id);
+        row.dataset.index = index;
         row.onclick = e => {
           const target = e.target instanceof Element ? e.target : null;
           if (target && target.closest('.more')) window.AMPActions.menu(trackRef);
           else if (album && target && target.closest('.alb')) openAlbum(album.id);
-          else AMP.run('playItem', { type: kind, id, index, track: String(t.id) });
+          else AMP.run('playItem', { type: kind, id, index: Number(row.dataset.index), track: String(t.id) });
         };
         list.appendChild(row);
         ui.lazy(row);

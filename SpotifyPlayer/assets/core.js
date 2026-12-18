@@ -486,7 +486,8 @@
     if (!loginWindow) { emit('error', T('Sign-in window blocked: allow pop-ups for this page')); return; }
     try { loginWindow.document.write('<p style="font:16px sans-serif;padding:24px">Spotify …</p>'); } catch (e) { /* egal */ }
     action('Login', slot().playerId);
-    setTimeout(() => { if (loginWindow && !loginWindow.closed && loginWindow.location.href === 'about:blank') { loginWindow.close(); loginWindow = null; emit('error', T('Spotify could not be loaded')); } }, 10000);
+    // Ist das Fenster schon bei Spotify, wirft das Lesen der Adresse (fremder Ursprung): dann läuft alles
+    setTimeout(() => { try { if (loginWindow && !loginWindow.closed && loginWindow.location.href === 'about:blank') { loginWindow.close(); loginWindow = null; emit('error', T('Spotify could not be loaded')); } } catch (e) { /* bei Spotify */ } }, 10000);
   }
   function logout() {
     resetSlot(true);

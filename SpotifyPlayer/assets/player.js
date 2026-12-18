@@ -84,6 +84,7 @@
   function openPlayer() {
     $('np').classList.add('open');
     $('np').setAttribute('aria-hidden', 'false');
+    updateLove(loveWanted);
     renderQueue(true);
   }
   function closePlayer() {
@@ -104,10 +105,13 @@
     $('bLove').classList.toggle('on', loved);
     $('bLove').setAttribute('aria-pressed', loved ? 'true' : 'false');
   }
+  let loveWanted = '';
   function updateLove(id) {
     $('bLove').hidden = !id;
     $('bMore').hidden = !id;
-    if (id === loveFor) return;
+    loveWanted = id;
+    // Erst fragen, wenn „Läuft gerade“ offen ist: sonst eine Abfrage je Titelwechsel in jeder Kachel
+    if (id === loveFor || (id && !$('np').classList.contains('open'))) return;
     loveFor = id;
     loved = false;
     renderLove();
@@ -226,10 +230,11 @@
       list.innerHTML = '';
       const now = AMP.state();
       const nowId = now.item && now.repeat !== 2 ? now.item.id : '';
+      // Podcast-Folgen ohne Menü: Favorit und „In Spotify öffnen“ kennen nur Titel
       ui.renderList((data.queue || []).filter(t => t && t.id && t.id !== nowId).map(t => ({
-        name: t.name || '', sub: (t.artists || []).map(a => a.name).join(', '), art: ui.imagesOf(t),
-        ref: { type: 'track', id: String(t.id), uri: t.uri, name: t.name || '' },
-        onClick: e => { if (e.target instanceof Element && e.target.closest('.more')) window.AMPActions.menu({ type: 'track', id: String(t.id), uri: t.uri, name: t.name || '' }); },
+        name: t.name || '', sub: t.type === 'episode' ? (t.show && t.show.name) || '' : (t.artists || []).map(a => a.name).join(', '), art: ui.imagesOf(t),
+        ref: t.type === 'episode' ? null : { type: 'track', id: String(t.id), uri: t.uri, name: t.name || '' },
+        onClick: e => { if (t.type !== 'episode' && e.target instanceof Element && e.target.closest('.more')) window.AMPActions.menu({ type: 'track', id: String(t.id), uri: t.uri, name: t.name || '' }); },
       })), T('The queue is empty'), list);
       list.scrollTop = scroll;
     } catch (e) {
@@ -361,6 +366,7 @@
     $('miniPrev').onclick = e => { e.stopPropagation(); AMP.run('previous'); };
     $('miniNext').onclick = e => { e.stopPropagation(); AMP.run('next'); };
     $('mini').onclick = openPlayer;
+    $('mini').onkeydown = e => { if (e.target === $('mini') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPlayer(); } };
     $('npClose').onclick = closePlayer;
     $('bQueue').onclick = () => showQueue(!queueShown);
     $('bDevices').onclick = pickDevice;
@@ -372,10 +378,10 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('np').classList.contains('open') && $('sheet').hidden) closePlayer(); });
     // Titel und Interpret öffnen das Album des laufenden Titels
     ['title', 'subtitle'].forEach(id => { $(id).onclick = () => { closePlayer(); window.AMPDetails.openNowPlayingAlbum(); }; });
-    // Beim Ziehen nur alle 150 ms setzen, sonst geht je Pixel ein Aufruf an Spotify
+    // Beim Ziehen nur alle 150 ms setzen (an ein Connect-Gerät alle 500 ms: jeder Schritt ist ein Abruf bei Spotify)
     let volumeTimer = 0;
     const applyVolume = () => { clearTimeout(volumeTimer); volumeTimer = 0; AMP.run('volume', { value: Number($('volume').value) }); };
-    $('volume').oninput = () => { setFill($('volume')); if (!volumeTimer) volumeTimer = setTimeout(applyVolume, 150); };
+    $('volume').oninput = () => { setFill($('volume')); if (!volumeTimer) volumeTimer = setTimeout(applyVolume, AMP.state().local ? 150 : 500); };
     $('volume').onchange = applyVolume;
     $('seek').oninput = () => {
       seeking = true;
@@ -473,5 +479,5 @@
   bind();
   bindGestures();
   bindKeys();
-  window.AMPPlayer = { open: openPlayer, close: closePlayer, deviceName };
+  window.AMPPlayer = { open: openPlayer, close: closePlayer, deviceName, refreshQueue: () => renderQueue(true) };
 })();
