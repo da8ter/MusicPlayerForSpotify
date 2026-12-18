@@ -154,6 +154,13 @@ trait MusicPlayerSpotifySonosTrait
                 break;
             }
         }
+        // Nichts gefunden, vorher aber Räume gekannt (Lautsprecher startet neu, WLAN-Aussetzer): die alte Liste behalten
+        // und in einer Minute wieder suchen, statt eine Stunde lang keine Räume zu zeigen
+        $old = is_array($cache) && is_array($cache['rooms'] ?? null) ? $cache['rooms'] : [];
+        if ($rooms === [] && $old !== []) {
+            $this->SetBuffer('SonosRooms', (string) json_encode(['at' => time() - self::SONOS_ROOMS_TTL + 60, 'rooms' => $old], JSON_UNESCAPED_UNICODE));
+            return $old;
+        }
         $this->SetBuffer('SonosRooms', (string) json_encode(['at' => time(), 'rooms' => $rooms], JSON_UNESCAPED_UNICODE));
         return $rooms;
     }

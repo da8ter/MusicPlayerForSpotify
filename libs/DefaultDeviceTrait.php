@@ -94,15 +94,21 @@ trait MusicPlayerSpotifyDefaultDeviceTrait
             }
             $this->WriteAttributeString('SonosTarget', $room['id']);
             $this->SetBuffer('SonosState', '');
-            if ($Command === 'playItem') {
-                $this->SonosStart($room, (string) $Args['type'], (string) $Args['id'], max(0, (int) ($Args['index'] ?? 0)), is_array($Args['list'] ?? null) ? $Args['list'] : [], 0, '');
-            } else {
-                $last = isset($Args['type'], $Args['id']) ? $Args : $this->LastPlayed();
-                if ($last === null) {
-                    $this->SonosSoap($room['ip'], 'AVTransport', 'Play', ['InstanceID' => 0, 'Speed' => 1]);
+            try {
+                if ($Command === 'playItem') {
+                    $this->SonosStart($room, (string) $Args['type'], (string) $Args['id'], max(0, (int) ($Args['index'] ?? 0)), is_array($Args['list'] ?? null) ? $Args['list'] : [], 0, '');
                 } else {
-                    $this->SonosStart($room, (string) $last['type'], (string) $last['id'], 0, [], max(0, (int) ($last['position'] ?? 0)), (string) ($last['track'] ?? ''));
+                    $last = isset($Args['type'], $Args['id']) ? $Args : $this->LastPlayed();
+                    if ($last === null) {
+                        $this->SonosSoap($room['ip'], 'AVTransport', 'Play', ['InstanceID' => 0, 'Speed' => 1]);
+                    } else {
+                        $this->SonosStart($room, (string) $last['type'], (string) $last['id'], 0, [], max(0, (int) ($last['position'] ?? 0)), (string) ($last['track'] ?? ''));
+                    }
                 }
+            } catch (\Throwable $e) {
+                // Kein stummes Ziel zurücklassen: Befehle gingen sonst an einen Raum, der nicht spielt
+                $this->WriteAttributeString('SonosTarget', '');
+                throw $e;
             }
             $this->PollSonos();
             return true;

@@ -79,7 +79,13 @@ trait MusicPlayerSpotifySonosTargetTrait
             $this->SetBuffer('SonosState', '');
             $play = is_array($in['play'] ?? null) ? $in['play'] : null;
             if ($play !== null) {
-                $this->SonosStart($room, (string) ($play['type'] ?? ''), (string) ($play['id'] ?? ''), 0, [], (int) ($play['position'] ?? 0), (string) ($play['track'] ?? ''));
+                try {
+                    $this->SonosStart($room, (string) ($play['type'] ?? ''), (string) ($play['id'] ?? ''), 0, [], (int) ($play['position'] ?? 0), (string) ($play['track'] ?? ''));
+                } catch (\Throwable $e) {
+                    // Start gescheitert (z. B. Spotify in der Sonos-App nicht eingerichtet): kein stummes Ziel zurücklassen
+                    $this->WriteAttributeString('SonosTarget', '');
+                    throw $e;
+                }
             }
             $this->PollSonos();
             return;
@@ -322,6 +328,11 @@ trait MusicPlayerSpotifySonosTargetTrait
     {
         $room = $this->SonosTarget();
         if ($room === null) {
+            // Den Raum gibt es laut einer erfolgreichen Suche nicht mehr: Ziel aufgeben. Fand die Suche gar nichts
+            // (Netz beim Start noch nicht da), bleibt es stehen und greift, sobald der Raum wieder auftaucht.
+            if ($this->ReadAttributeString('SonosTarget') !== '' && $this->SonosRooms(false) !== []) {
+                $this->WriteAttributeString('SonosTarget', '');
+            }
             $this->SetTimerInterval('SonosPoll', 0);
             return;
         }
