@@ -9,6 +9,9 @@ declare(strict_types=1);
  */
 trait MusicPlayerSpotifyDefaultDeviceTrait
 {
+    // Während PlayDefault nach einem vergeblichen Versuch auf SendCommand ausweicht: dort nicht noch einmal versuchen
+    private bool $defaultTried = false;
+
     private function RegisterDefaultDevice(): void
     {
         $this->RegisterPropertyString('DefaultDevice', '');
@@ -83,7 +86,7 @@ trait MusicPlayerSpotifyDefaultDeviceTrait
     private function PlayOnDefault(string $Command, array $Args): ?bool
     {
         $default = $this->ReadPropertyString('DefaultDevice');
-        if (!in_array($Command, ['play', 'playItem'], true) || !preg_match('/^(sonos|name):(.+)$/s', $default, $m)) {
+        if ($this->defaultTried || !in_array($Command, ['play', 'playItem'], true) || !preg_match('/^(sonos|name):(.+)$/s', $default, $m)) {
             return null;
         }
         if ($m[1] === 'sonos') {
@@ -168,7 +171,12 @@ trait MusicPlayerSpotifyDefaultDeviceTrait
         }
         try {
             if ($this->PlayOnDefault($command, $args) === null) {
-                $this->SendCommand($command, $args);
+                $this->defaultTried = true;
+                try {
+                    $this->SendCommand($command, $args);
+                } finally {
+                    $this->defaultTried = false;
+                }
             }
         } catch (\Throwable $e) {
             $this->LogMessage($this->Translate('Spotify command failed') . ' (' . $command . '): ' . $e->getMessage(), KL_WARNING);

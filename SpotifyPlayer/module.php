@@ -30,6 +30,8 @@ class MusicPlayerForSpotify extends IPSModuleStrict
     use MusicPlayerSpotifyDefaultDeviceTrait;
     use MusicPlayerSpotifyDeviceFilterTrait;
 
+    // Favoriten, die Kacheln selbst anlegen dürfen (danach nur noch im Formular)
+    private const TILE_FAVORITES_MAX = 50;
     private const STATUS_NO_CONNECT = 201;
     private const STATUS_SIGNED_OUT = 202;
     private const STATUS_KEY_ERROR = 203;
@@ -452,7 +454,8 @@ class MusicPlayerForSpotify extends IPSModuleStrict
         }
         foreach (json_decode($this->GetBuffer('PendingFavorites'), true) ?: [] as $favorite) {
             $link = SpotifyLink::Parse($favorite['URL']);
-            if ($link !== null && !isset($known[$link['uri']])) {
+            // Aus der Kachel höchstens bis 50 Favoriten; mehr trägt man im Formular ein
+            if ($link !== null && !isset($known[$link['uri']]) && count($rows) < self::TILE_FAVORITES_MAX) {
                 $known[$link['uri']] = true;
                 $rows[] = $favorite;
             }
@@ -511,8 +514,11 @@ class MusicPlayerForSpotify extends IPSModuleStrict
         $this->SetIfChanged('Title', $text($state['title'] ?? '', 300));
         $this->SetIfChanged('Artist', $text($state['artist'] ?? '', 300));
         $this->SetIfChanged('Album', $text($state['album'] ?? '', 300));
+        // Nur Bilder von Spotify: Die Adresse landet in der Variable und im Mini-Player aller gekoppelten Browser
         $cover = $text($state['cover'] ?? '', 1000);
-        $this->SetIfChanged('Cover', str_starts_with($cover, 'https://') ? $cover : '');
+        $host = (string) parse_url($cover, PHP_URL_HOST);
+        $spotifyImage = str_starts_with($cover, 'https://') && (str_ends_with($host, '.scdn.co') || str_ends_with($host, '.spotifycdn.com'));
+        $this->SetIfChanged('Cover', $spotifyImage ? $cover : '');
         if (is_numeric($state['volume'] ?? null)) {
             $this->SetIfChanged('Volume', max(0, min(100, (int) round((float) $state['volume']))));
         }

@@ -14,7 +14,7 @@ trait MusicPlayerSpotifyVariablesTrait
         $this->EnableAction('Playback');
 
         $value = ['PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION];
-        $this->RegisterVariableString('Title', $this->Translate('Title'), $value + ['ICON' => 'Music'], 20);
+        $this->RegisterVariableString('Title', $this->Translate('Title'), $value + ['ICON' => 'music'], 20);
         $this->RegisterVariableString('Artist', $this->Translate('Artist'), $value, 30);
         $this->RegisterVariableString('Album', $this->Translate('Album'), $value, 40);
         $this->RegisterVariableString('Cover', $this->Translate('Cover URL'), $value, 50);
