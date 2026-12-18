@@ -18,7 +18,7 @@
         },
         {
             "type": "Label",
-            "caption": "Without playback at most every 60 s. While a tile is open, it reports the state itself and the instance does not query."
+            "caption": "At least 10 s (0 = off). Without playback every 60 s, after half an hour without playback every 3 minutes. While a tile is open, it reports the state itself and the instance does not query."
         },
         {
             "type": "ValidationTextBox",

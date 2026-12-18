@@ -24,8 +24,12 @@ trait MusicPlayerSpotifyApiTrait
     // ohne Retry-After bei jedem weiteren 429 doppelt so lange, höchstens eine Stunde
     private const RATE_LIMIT_MIN = 30;
     private const RATE_LIMIT_MAX_STEP = 3600;
-    // Abfrage der Variablen: im Leerlauf (keine Wiedergabe) höchstens so oft
+    // Abfrage der Variablen: im Leerlauf (keine Wiedergabe) höchstens so oft, nach einer halben Stunde Ruhe seltener;
+    // während der Wiedergabe nie öfter als alle 10 s (das Abruflimit teilen sich alle Installationen)
     private const POLL_IDLE = 60;
+    private const POLL_QUIET = 180;
+    private const POLL_QUIET_AFTER = 1800;
+    private const POLL_MIN = 10;
     // So lange gilt eine Meldung der Kachel als frisch (sie meldet bei Änderungen und alle 30 s)
     private const TILE_REPORT_FRESH = 35;
 
@@ -151,7 +155,16 @@ trait MusicPlayerSpotifyApiTrait
             $this->SetTimerInterval('Poll', 0);
             return;
         }
-        $seconds = $this->GetValue('Playback') === 2 ? $interval : max($interval, self::POLL_IDLE);
+        $interval = max(self::POLL_MIN, $interval);
+        // Spielt ein Sonos-Raum als Ziel, kommt der Zustand vom Lautsprecher (SonosPoll); Spotify kennt diese Wiedergabe nicht
+        $playing = $this->GetValue('Playback') === 2 && $this->ReadAttributeString('SonosTarget') === '';
+        if ($playing) {
+            $this->SetBuffer('IdleSince', '');
+        } elseif ($this->GetBuffer('IdleSince') === '') {
+            $this->SetBuffer('IdleSince', (string) time());
+        }
+        $quiet = !$playing && time() - (int) $this->GetBuffer('IdleSince') >= self::POLL_QUIET_AFTER;
+        $seconds = $playing ? $interval : max($interval, $quiet ? self::POLL_QUIET : self::POLL_IDLE);
         $wait = $this->ReadAttributeInteger('RateLimitUntil') - time();
         $this->SetTimerInterval('Poll', max($seconds, $wait) * 1000);
     }

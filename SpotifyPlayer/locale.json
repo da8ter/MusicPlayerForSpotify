@@ -9,7 +9,7 @@
             "Device name of the tile in Spotify Connect": "Gerätename der Kachel in Spotify Connect",
             "Update variables during playback every": "Variablen während der Wiedergabe aktualisieren alle",
             "Warp effect around the mini player: the visualization behind it gives way (Chrome and Edge only)": "Warp-Effekt um den Mini-Player: Die Visualisierung dahinter weicht aus (nur Chrome und Edge)",
-            "Without playback at most every 60 s. While a tile is open, it reports the state itself and the instance does not query.": "Ohne Wiedergabe höchstens alle 60 s. Solange eine Kachel offen ist, meldet sie den Zustand selbst und die Instanz fragt nicht ab.",
+            "At least 10 s (0 = off). Without playback every 60 s, after half an hour without playback every 3 minutes. While a tile is open, it reports the state itself and the instance does not query.": "Mindestens 10 s (0 = aus). Ohne Wiedergabe alle 60 s, nach einer halben Stunde ohne Wiedergabe alle 3 Minuten. Solange eine Kachel offen ist, meldet sie den Zustand selbst und die Instanz fragt nicht ab.",
             "paused for %d s": "Pause für %d s",
             "Spotify rate limit reached: requests paused for %d s": "Spotify-Abruflimit erreicht: Abrufe für %d s pausiert",
             "Favorites (open.spotify.com links to playlists, albums, songs or artists)": "Favoriten (open.spotify.com-Links zu Playlists, Alben, Titeln oder Künstlern)",

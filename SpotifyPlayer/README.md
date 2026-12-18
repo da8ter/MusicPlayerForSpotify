@@ -143,7 +143,7 @@ Im Formular der Instanz wählst du unter **Standardgerät** einen Sonos-Raum ode
 ### Aktualisierung und Abruflimit
 
 - **Kachel offen:** Sie meldet jede Änderung sofort, die Instanz fragt selbst nicht ab.
-- **Ohne Kachel:** Die Instanz fragt während der Wiedergabe im eingestellten Abstand ab (Vorgabe 30 s, 0 = aus), ohne Wiedergabe höchstens alle 60 s.
+- **Ohne Kachel:** Die Instanz fragt während der Wiedergabe im eingestellten Abstand ab (Vorgabe 30 s, mindestens 10 s, 0 = aus), ohne Wiedergabe alle 60 s und nach einer halben Stunde ohne Wiedergabe alle 3 Minuten.
 - **Abruflimit:** Spotify begrenzt die Abrufe je App und antwortet bei Überschreitung mit HTTP 429. Instanz und Kachel pausieren dann für die von Spotify genannte Zeit, mindestens 30 s; fehlt die Angabe, bei jedem weiteren 429 doppelt so lange (höchstens eine Stunde). Die Instanz schreibt eine Warnung ins Log, und eine Sperre übersteht auch einen Neustart.
 
 ## Funktionen
