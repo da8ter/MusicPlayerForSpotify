@@ -193,11 +193,39 @@
   // Erst blendet der Inhalt des Mini-Players aus (120 ms), dann wechselt sein Raster und er blendet wieder ein;
   // Leiste, Suche, Kapsel und Cover gleiten derweil über die CSS-Übergänge (layout.css).
   const FADE = 120;
+  // Eingeklappt darf der Titel gekürzt werden, aber nur, solange mindestens 8 Zeichen (samt „…“) zu sehen
+  // sind; sonst zeigt der Mini-Player nur Cover und Knöpfe (html.mini-bare). Der Platz wird aus dem Dock
+  // gerechnet, denn eingeklappt sitzt er genau zwischen Kreis und Suche. Die Klasse wechselt beim Einklappen,
+  // bei Größenänderung und bei neuem Titel, nie mitten im Gleiten.
+  const BARE_CHARS = 8;
+  // Wie layout.css (html.mini-row): Titel 14 px; Rand 2 + Abstand nach dem Cover 8 + Polster rechts 8 + drei Spaltenabstände 6
+  const ROW_FONT = 14, ROW_FRAME = 24;
+  let measure = null;
+  function bare() {
+    const dock = document.getElementById('tabdock');
+    const title = document.getElementById('miniTitle');
+    if (!dock || !title || !dock.clientWidth) return;
+    const cs = getComputedStyle(document.documentElement);
+    const navH = parseFloat(cs.getPropertyValue('--nav-h')) || 68;
+    const mini = dock.clientWidth - 2 * (navH + (parseFloat(cs.getPropertyValue('--tab-gap')) || 10));
+    const play = document.getElementById('miniPlay');
+    const next = document.getElementById('miniNext');
+    const room = mini - navH - ROW_FRAME - (play ? play.offsetWidth : 36) - (next && !matchMedia('(max-width: 440px)').matches ? next.offsetWidth : 0);
+    const chars = Array.from((title.textContent || '').trim());
+    const shown = chars.length > BARE_CHARS ? chars.slice(0, BARE_CHARS).join('') + '…' : chars.join('');
+    measure = measure || document.createElement('canvas').getContext('2d');
+    const tcs = getComputedStyle(title);
+    measure.font = `${tcs.fontStyle} ${tcs.fontWeight} ${ROW_FONT}px ${tcs.fontFamily}`;
+    document.documentElement.classList.toggle('mini-bare', measure.measureText(shown).width > room);
+  }
+  window.addEventListener('resize', () => requestAnimationFrame(bare));
+  const titleEl = document.getElementById('miniTitle');
+  if (titleEl) new MutationObserver(bare).observe(titleEl, { childList: true, characterData: true, subtree: true });
   let morphTimer = 0;
   function setMin(on, instant) {
     const root = document.documentElement;
     if (root.classList.contains('tabs-min') === on) return;
-    if (on) markKeep();
+    if (on) { markKeep(); bare(); }
     root.classList.toggle('tabs-min', on);
     clearTimeout(morphTimer);
     const still = instant || root.classList.contains('wide') || matchMedia('(prefers-reduced-motion: reduce)').matches;

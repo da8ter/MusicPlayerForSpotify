@@ -149,6 +149,9 @@ html.mini-row:not(.wide) #miniPrev { display: none; }
 html.mini-row:not(.wide) .mini-time { right: 16px; bottom: 6px; left: calc(var(--nav-h) + 8px); }
 /* Schmal eingeklappt: nur Cover, Titel und Abspielen, sonst bleibt für den Titel kein Platz */
 @media (max-width: 440px) { html.mini-row:not(.wide) #miniNext { display: none; } }
+/* Blieben vom Titel keine 8 Zeichen (nav.js, mini-bare): ohne Titel, Abspielen mittig im Platz neben dem Cover */
+html.mini-row.mini-bare:not(.wide) .mini { grid-template-columns: calc(var(--nav-h) + 8px) minmax(0, 1fr) auto; grid-template-areas: "c pl nx"; }
+html.mini-row.mini-bare:not(.wide) .mini-txt { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .tabnav, .tab-search, .tabnav button, .tabnav button > span, .mini, .mini-cover, .mini-btn, .mini-time { transition: none !important; }
 }
