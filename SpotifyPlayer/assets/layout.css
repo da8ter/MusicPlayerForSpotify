@@ -155,6 +155,7 @@ html.mini-row.mini-bare:not(.wide) :is(.mini-txt, .mini-time, #miniNext) { displ
 @media (prefers-reduced-motion: reduce) {
   .tabnav, .tab-search, .tabnav button, .tabnav button > span, .mini, .mini-cover, .mini-btn, .mini-time { transition: none !important; }
 }
+html.nav-still :is(.tabnav, .tab-search, .tabnav button, .tabnav button > span, .mini) { transition: none !important; }
 
 /* ── Mini-Player: über den Reitern (schmal) bzw. unten im Inhalt (breit) ── */
 .mini {
@@ -167,9 +168,11 @@ html.mini-row.mini-bare:not(.wide) :is(.mini-txt, .mini-time, #miniNext) { displ
   display: grid; grid-template-columns: calc(var(--mini-full) + 8px) repeat(3, 1fr); grid-template-rows: 1fr 1fr;
   grid-template-areas: "c t t t" "c pv pl nx"; column-gap: 4px; row-gap: 2px; align-items: center;
 }
-/* Schmal: mittig höchstens 408 breit, als Abstand links und rechts statt max-width, damit das Einklappen gleitet */
+/* Schmal: so breit und so mittig wie Leiste und Suche zusammen (--nav-w aus nav.js; vor dem ersten Messen 408),
+   als Abstand links und rechts statt max-width, damit das Einklappen gleitet */
 html:not(.wide) .mini {
-  --mini-side: max(0px, (100vw - var(--marginside, 12px) - var(--sb-pad) * 2 - var(--sbw) - 408px) / 2);
+  --mini-w: calc(var(--nav-w, calc(408px - var(--tab-gap) - var(--nav-h))) + var(--tab-gap) + var(--nav-h));
+  --mini-side: max(0px, (100vw - var(--marginside, 12px) - var(--sb-pad) * 2 - var(--sbw) - var(--mini-w)) / 2);
   max-width: none; margin: 0;
   left: calc(var(--marginside, 12px) + var(--mini-side));
   right: calc(var(--sb-pad) * 2 + var(--sbw) + var(--mini-side));

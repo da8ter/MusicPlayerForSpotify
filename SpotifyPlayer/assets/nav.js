@@ -38,11 +38,22 @@
   }
 
   // Bedarf = breitester Knopf mal Anzahl (die Knöpfe sind gleich breit, flex: 1) plus Polster und
-  // Rand der Leiste. Die Leiste bekommt ihn als Breite (--nav-w am Dock, layout.css), gedeckelt auf
+  // Rand der Leiste. Die Leiste bekommt ihn als Breite (--nav-w an der Wurzel, layout.css; der Mini-Player
+  // richtet sich auch danach), gedeckelt auf
   // mindestens die halbe und höchstens 560 px bzw. den Platz neben der Suche; er passt, wenn er darunter bleibt.
   // Gerechnet statt am Element gemessen, denn während des Aus- und Einklappens gleitet die Breite noch.
   let fitDirty = false;
+  // Eine neue Breite (Laden, Größe, Reiter) gilt sofort: Gleiten gehört nur zum Ein- und Ausklappen,
+  // sonst wanderten Leiste und Mini-Player nach jedem Laden noch sichtbar auf ihre Breite (html.nav-still).
   function fit() {
+    const root = document.documentElement;
+    root.classList.add('nav-still');
+    try { fitBar(); } finally {
+      void document.body.offsetWidth;
+      root.classList.remove('nav-still');
+    }
+  }
+  function fitBar() {
     const bar = nav();
     const more = document.getElementById('tab-mehr');
     if (!bar || !more || document.documentElement.classList.contains('no-tabs')) return;
@@ -72,7 +83,7 @@
       const air = bar.classList.contains('nur-symbole') ? 23 : 8;
       const need = Math.ceil(visible.length * (widest + air) + frame);
       const width = Math.max(minW, Math.min(maxW, need));
-      dock.style.setProperty('--nav-w', width + 'px');
+      document.documentElement.style.setProperty('--nav-w', width + 'px');
       return width >= need - 0.5;
     };
     if (fits()) { markMore(); return; }
